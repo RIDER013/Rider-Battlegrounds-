@@ -41,6 +41,9 @@ public static class RiderSceneSetup
         SpawnPrototypeBots();
         SpawnEnergyPickups();
 
+        GameObject hud = new GameObject("Mobile_Game_HUD");
+        hud.AddComponent<MobileGameHUD>();
+
         GameObject zone = new GameObject("Battle_Royale_Safe_Zone");
         zone.transform.position = Vector3.zero;
         LineRenderer ring = zone.AddComponent<LineRenderer>();
