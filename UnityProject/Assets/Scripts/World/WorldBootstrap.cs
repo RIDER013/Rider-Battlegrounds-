@@ -169,7 +169,6 @@ public sealed class WorldBootstrap : MonoBehaviour
             treeRoot.transform.SetParent(transform, false);
             treeRoot.transform.position = p;
             WorldDistanceVisibility treeVisibility = treeRoot.AddComponent<WorldDistanceVisibility>();
-            treeVisibility.Configure(190f, 30f);
 
             GameObject trunk = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             trunk.name = "Forest_Tree_Trunk";
@@ -186,6 +185,7 @@ public sealed class WorldBootstrap : MonoBehaviour
             crown.transform.localScale = new Vector3(3.5f, 5.2f, 3.5f) * scale;
             crown.GetComponent<MeshRenderer>().sharedMaterial = CreateMaterial(new Color(0.055f, 0.20f, 0.16f), 0f);
             Destroy(crown.GetComponent<Collider>());
+            treeVisibility.Configure(190f, 30f);
         }
     }
 
@@ -266,6 +266,7 @@ public sealed class WorldBootstrap : MonoBehaviour
             crown.transform.localScale = new Vector3(0.7f, 0.12f, 0.7f);
             crown.GetComponent<MeshRenderer>().sharedMaterial = windowGlow;
             Destroy(crown.GetComponent<Collider>());
+            towerVisibility.Configure(330f, 45f);
         }
     }
 
@@ -276,7 +277,6 @@ public sealed class WorldBootstrap : MonoBehaviour
         ruinsRoot.transform.SetParent(transform, false);
         ruinsRoot.transform.position = p;
         WorldDistanceVisibility ruinsVisibility = ruinsRoot.AddComponent<WorldDistanceVisibility>();
-        ruinsVisibility.Configure(240f, 35f);
         Material stone = CreateMaterial(new Color(0.23f, 0.25f, 0.28f), 0f);
         for (int i = 0; i < 3; i++)
         {
@@ -293,6 +293,7 @@ public sealed class WorldBootstrap : MonoBehaviour
         lintel.transform.position = p + new Vector3(15f, 14.8f, 0f);
         lintel.transform.localScale = new Vector3(33f, 3.2f, 4f);
         lintel.GetComponent<MeshRenderer>().sharedMaterial = stone;
+        ruinsVisibility.Configure(240f, 35f);
     }
 
     private void BuildResearchOutpost()
@@ -305,13 +306,13 @@ public sealed class WorldBootstrap : MonoBehaviour
         lab.transform.localScale = new Vector3(42f, 16f, 30f);
         lab.GetComponent<MeshRenderer>().sharedMaterial = CreateMaterial(new Color(0.11f, 0.18f, 0.23f), 0f);
         WorldDistanceVisibility labVisibility = lab.AddComponent<WorldDistanceVisibility>();
-        labVisibility.Configure(310f, 40f);
         GameObject beacon = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
         beacon.name = "Research_Beacon";
         beacon.transform.SetParent(lab.transform, false);
         beacon.transform.localPosition = new Vector3(0f, 1.15f, 0f);
         beacon.transform.localScale = new Vector3(0.7f, 1.4f, 0.7f);
         beacon.GetComponent<MeshRenderer>().sharedMaterial = CreateMaterial(new Color(0.05f, 0.65f, 0.95f), 2.8f);
+        labVisibility.Configure(310f, 40f);
     }
 
     private void CreateRibbon(string objectName, List<Vector3> points, float width, Color tint, bool transparent)
