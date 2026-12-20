@@ -26,7 +26,10 @@ public sealed class ThirdPersonMotor : MonoBehaviour
 
     private void Update()
     {
-        Vector2 keyboard = new Vector2(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical"));
+        Vector2 keyboard = Vector2.zero;
+#if ENABLE_LEGACY_INPUT_MANAGER
+        keyboard = new Vector2(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical"));
+#endif
         Vector2 input = Vector2.ClampMagnitude(keyboard + mobileMove, 1f);
 
         Vector3 forward = cameraTransform != null ? cameraTransform.forward : Vector3.forward;
@@ -46,7 +49,11 @@ public sealed class ThirdPersonMotor : MonoBehaviour
         if (controller.isGrounded && verticalSpeed < 0f)
             verticalSpeed = -2f;
 
-        if (controller.isGrounded && (jumpQueued || Input.GetButtonDown("Jump")))
+        bool keyboardJump = false;
+#if ENABLE_LEGACY_INPUT_MANAGER
+        keyboardJump = Input.GetButtonDown("Jump");
+#endif
+        if (controller.isGrounded && (jumpQueued || keyboardJump))
             verticalSpeed = Mathf.Sqrt(jumpHeight * -2f * gravity);
 
         verticalSpeed += gravity * Time.deltaTime;
