@@ -1,25 +1,24 @@
-# RIDER Battlegrounds — Unity Foundation
+# RIDER Battlegrounds — Unity 6 Android Track
 
-This folder is the new Unity/Android development track. The existing React + Three.js prototype at the repository root is intentionally preserved.
+This Unity project is developed separately from the existing React + Three.js prototype. The original web project remains untouched.
 
-## Target
-- Futuristic open-world exploration
-- Third-person character controller and follow camera
-- Mobile touch-input bridge
-- Large procedural greybox terrain for early traversal tests
-- Shrinking safe-zone prototype (out-of-zone status only)
+## Target design
+- Futuristic open-world battle royale with a third-person camera.
+- A 900-metre procedural terrain foundation with a river, exploration road, perimeter cliffs, forest clusters, a futuristic city district, ancient ruins and an abandoned research outpost.
+- Early player movement, touch-input bridge and shrinking safe-zone prototype.
 
-## Unity setup
-1. Install a Unity 6 editor with **Android Build Support**, Android SDK & NDK Tools, and OpenJDK through Unity Hub.
-2. Open this `UnityProject` folder in Unity Hub.
-3. Create a scene, add a player GameObject with a CharacterController and ThirdPersonMotor, then assign the camera and target references.
-4. Add WorldBootstrap and SafeZoneController to scene objects and assign the player transform.
-5. Build for Android after installing the Android module.
+## Open the project
+1. Install Unity 6.0.0f1 through Unity Hub.
+2. Include Android Build Support, Android SDK & NDK Tools, and OpenJDK.
+3. Open this `UnityProject` folder in Unity Hub.
+4. After Unity finishes importing packages, use **RIDER → Generate Starter Open World Scene**.
+5. Open `Assets/Scenes/RIDER_OpenWorld.unity` and press Play.
 
-The Android build requires Unity's Android Build Support module and its SDK/NDK/JDK dependencies. See the official Unity Android setup guide: https://docs.unity3d.com/Manual/android-sdksetup.html
+## Current milestone status
+- Procedural world and exploration layout: foundation only; not final high-resolution art.
+- Player: capsule placeholder with third-person movement; not final character art or animation.
+- Safe zone: shrinking ring prototype; damage, match flow and multiplayer are not implemented yet.
+- Android APK: not built or verified.
 
-## Development notes
-- The procedural terrain is a **greybox foundation**, not the final high-quality art.
-- Final environment, character, animation, audio, and material assets will be integrated only after checking each asset's license and mobile suitability.
-- Keep the existing web prototype intact while the Unity track is developed separately.
-- No real-world weapon instructions or weapon assets are part of this foundation.
+## Art and asset policy
+Final character, environment, animation, audio and VFX assets will be selected from suitable sources only after their license, attribution requirements, file size and Android performance suitability are checked. The project will not claim third-party assets are editable or redistributable unless their license allows it.
