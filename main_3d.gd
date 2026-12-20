@@ -15,6 +15,10 @@ var finished := false
 var special_cooldown := 0.0
 var dodge_cooldown := 0.0
 var player_root: Node3D
+var camera_node: Camera3D
+var lobby_root: Control
+var sound_enabled := true
+var torch_lights: Array[OmniLight3D] = []
 var drone_nodes: Array[Node3D] = []
 var hud: CanvasLayer
 var title_label: Label
@@ -30,11 +34,17 @@ func _ready() -> void:
 	_build_world()
 	_build_player()
 	_build_drones()
-	_build_hud()
-	_update_hud()
+	_build_lobby()
 
 func _process(delta: float) -> void:
 	elapsed += delta
+	if camera_node:
+		camera_node.position.x = sin(elapsed * 0.16) * 3.0
+		camera_node.position.y = 24.5 + sin(elapsed * 0.11) * 0.7
+		camera_node.look_at(Vector3(0, 5.0, -8.0), Vector3.UP)
+	for i in range(torch_lights.size()):
+		if is_instance_valid(torch_lights[i]):
+			torch_lights[i].light_energy = 1.8 + sin(elapsed * (5.0 + float(i))) * 0.35 + randf() * 0.18
 	special_cooldown = maxf(0.0, special_cooldown - delta)
 	dodge_cooldown = maxf(0.0, dodge_cooldown - delta)
 	if player_root:
@@ -119,12 +129,12 @@ func _build_world() -> void:
 
 	_build_palace()
 
-	var camera := Camera3D.new()
-	camera.position = Vector3(0, 25, 29)
-	camera.rotation_degrees = Vector3(-36, 0, 0)
-	camera.fov = 52.0
-	camera.current = true
-	add_child(camera)
+	camera_node = Camera3D.new()
+	camera_node.position = Vector3(0, 25, 29)
+	camera_node.fov = 52.0
+	camera_node.current = true
+	add_child(camera_node)
+	camera_node.look_at(Vector3(0, 5.0, -8.0), Vector3.UP)
 
 func _build_palace() -> void:
 	var base := _mesh(BoxMesh.new(), Color("#28232a"), Vector3(0, 3.2, -28), Vector3(25, 7, 5))
@@ -163,6 +173,47 @@ func _build_palace() -> void:
 		var window := _mesh(BoxMesh.new(), Color("#f5b84e"), Vector3(x, 4.7, -25.0), Vector3(1.0, 2.8, 0.22))
 		add_child(window)
 
+	# Warm torch sconces and drifting atmospheric smoke for the lobby shot.
+	for x in [-13.0, -8.0, 8.0, 13.0]:
+		var torch_base := _mesh(CylinderMesh.new(), Color("#6b4828"), Vector3(x, 1.5, -21.5), Vector3(0.28, 1.2, 0.28))
+		add_child(torch_base)
+		var flame := _mesh(SphereMesh.new(), Color("#ffb34c"), Vector3(x, 2.35, -21.5), Vector3(0.24, 0.48, 0.24))
+		var flame_mat := StandardMaterial3D.new()
+		flame_mat.albedo_color = Color("#ff9b38")
+		flame_mat.emission_enabled = true
+		flame_mat.emission = Color("#ff7a25")
+		flame_mat.emission_energy_multiplier = 2.5
+		flame.material_override = flame_mat
+		add_child(flame)
+		var torch_light := OmniLight3D.new()
+		torch_light.position = Vector3(x, 2.5, -20.8)
+		torch_light.light_color = Color("#ff9b43")
+		torch_light.light_energy = 1.8
+		torch_light.omni_range = 8.0
+		add_child(torch_light)
+		torch_lights.append(torch_light)
+
+	var smoke := CPUParticles3D.new()
+	smoke.position = Vector3(0, 3.0, -22.0)
+	smoke.amount = 42
+	smoke.lifetime = 7.0
+	smoke.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	smoke.emission_box_extents = Vector3(12.0, 0.5, 2.0)
+	smoke.direction = Vector3(0.2, 1.0, 0.0)
+	smoke.spread = 28.0
+	smoke.gravity = Vector3(0.0, 0.12, 0.0)
+	smoke.initial_velocity_min = 0.25
+	smoke.initial_velocity_max = 0.7
+	smoke.scale_amount_min = 0.7
+	smoke.scale_amount_max = 1.8
+	smoke.color = Color(0.42, 0.43, 0.48, 0.16)
+	var smoke_mesh := SphereMesh.new()
+	smoke_mesh.radius = 0.55
+	smoke_mesh.height = 1.1
+	smoke.mesh = smoke_mesh
+	smoke.emitting = true
+	add_child(smoke)
+
 func _build_player() -> void:
 	player_root = Node3D.new()
 	player_root.position = Vector3(LANE_X[current_lane], 0.2, 10)
@@ -192,6 +243,80 @@ func _build_drones() -> void:
 			_add_part(drone, BoxMesh.new(), Color("#596b7a"), Vector3(side * 0.75, 0, 0), Vector3(0.7, 0.1, 0.28))
 		drone_nodes.append(drone)
 
+func _build_lobby() -> void:
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	lobby_root = Control.new()
+	lobby_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(lobby_root)
+
+	var title := Label.new()
+	title.text = "GOLDEN CITADEL"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	title.anchor_left = 0.12
+	title.anchor_right = 0.88
+	title.anchor_top = 0.18
+	title.anchor_bottom = 0.30
+	title.add_theme_font_size_override("font_size", 46)
+	title.add_theme_color_override("font_color", Color("#f4d18a"))
+	title.add_theme_color_override("font_shadow_color", Color(0.02, 0.015, 0.01, 0.95))
+	title.add_theme_constant_override("shadow_offset_x", 3)
+	title.add_theme_constant_override("shadow_offset_y", 4)
+	lobby_root.add_child(title)
+
+	var play := Button.new()
+	play.text = "PLAY"
+	play.anchor_left = 0.5
+	play.anchor_right = 0.5
+	play.anchor_top = 0.68
+	play.anchor_bottom = 0.68
+	play.offset_left = -105
+	play.offset_right = 105
+	play.offset_top = -30
+	play.offset_bottom = 30
+	play.add_theme_font_size_override("font_size", 24)
+	var play_style := StyleBoxFlat.new()
+	play_style.bg_color = Color("#a8752d")
+	play_style.border_color = Color("#f6d58d")
+	play_style.set_border_width_all(2)
+	play_style.corner_radius_top_left = 12
+	play_style.corner_radius_top_right = 12
+	play_style.corner_radius_bottom_left = 12
+	play_style.corner_radius_bottom_right = 12
+	play_style.shadow_color = Color(1.0, 0.66, 0.2, 0.45)
+	play_style.shadow_size = 14
+	play.add_theme_stylebox_override("normal", play_style)
+	var play_hover := play_style.duplicate()
+	play_hover.bg_color = Color("#c18b3d")
+	play.add_theme_stylebox_override("hover", play_hover)
+	play.add_theme_color_override("font_color", Color("#fff1cf"))
+	play.pressed.connect(_start_run)
+	lobby_root.add_child(play)
+
+	var sound := Button.new()
+	sound.text = "♫"
+	sound.tooltip_text = "Toggle sound"
+	sound.anchor_left = 1.0
+	sound.anchor_right = 1.0
+	sound.anchor_top = 1.0
+	sound.anchor_bottom = 1.0
+	sound.offset_left = -66
+	sound.offset_right = -18
+	sound.offset_top = -66
+	sound.offset_bottom = -18
+	sound.add_theme_font_size_override("font_size", 23)
+	sound.add_theme_color_override("font_color", Color("#f5d99d"))
+	sound.pressed.connect(_toggle_sound.bind(sound))
+	lobby_root.add_child(sound)
+
+func _toggle_sound(button: Button) -> void:
+	sound_enabled = not sound_enabled
+	var master := AudioServer.get_bus_index("Master")
+	if master >= 0:
+		AudioServer.set_bus_mute(master, not sound_enabled)
+	button.text = "♫" if sound_enabled else "♪̸"
+
 func _build_hud() -> void:
 	hud = CanvasLayer.new()
 	add_child(hud)
@@ -207,7 +332,7 @@ func _build_hud() -> void:
 	mini.size = Vector2(180, 165)
 	mini.modulate = Color(0.8, 0.9, 1, 0.9)
 	root.add_child(mini)
-	var mini_title := _label(mini, "TACTICAL MAP", Vector2(10, 5), Vector2(160, 22), 12, Color("#e9eef6"))
+	_label(mini, "TACTICAL MAP", Vector2(10, 5), Vector2(160, 22), 12, Color("#e9eef6"))
 	for i in range(3):
 		var lane_bar := ColorRect.new()
 		lane_bar.position = Vector2(28 + i * 42, 38)
@@ -215,19 +340,15 @@ func _build_hud() -> void:
 		lane_bar.color = LANE_COLORS[i]
 		lane_bar.modulate.a = 0.7
 		mini.add_child(lane_bar)
-	var hp_title := _label(mini, "PLAYER HP", Vector2(10, 128), Vector2(150, 16), 11, Color("#dbe7f4"))
+	_label(mini, "PLAYER HP", Vector2(10, 128), Vector2(150, 16), 11, Color("#dbe7f4"))
 	hp_bar = _bar(mini, Vector2(10, 145), Vector2(155, 10), Color("#49c78a"))
 	lane_label = _label(root, "‹ LEFT     FRONT     RIGHT ›", Vector2(420, 625), Vector2(440, 40), 19, Color("#f2e3c4"))
 	status_label = _label(root, "CORE STABILIZATION RUN", Vector2(470, 76), Vector2(340, 26), 13, Color("#a9bacb"))
-	var left_btn := _button(root, "‹ LEFT", Vector2(410, 570), Vector2(105, 42), func(): _switch_lane(-1))
-	var front_btn := _button(root, "FRONT", Vector2(525, 570), Vector2(105, 42), func(): _switch_to(1))
-	var right_btn := _button(root, "RIGHT ›", Vector2(640, 570), Vector2(105, 42), func(): _switch_lane(1))
-	var pulse_btn := _button(root, "PULSE", Vector2(950, 555), Vector2(90, 62), _use_special)
-	special_button = pulse_btn
-	var dash_btn := _button(root, "DASH", Vector2(1050, 555), Vector2(90, 62), _use_dodge)
-	dodge_button = dash_btn
-	var start_btn := _button(root, "START RUN", Vector2(540, 350), Vector2(200, 58), _start_run)
-	start_btn.name = "StartRunButton"
+	_button(root, "‹ LEFT", Vector2(410, 570), Vector2(105, 42), func(): _switch_lane(-1))
+	_button(root, "FRONT", Vector2(525, 570), Vector2(105, 42), func(): _switch_to(1))
+	_button(root, "RIGHT ›", Vector2(640, 570), Vector2(105, 42), func(): _switch_lane(1))
+	special_button = _button(root, "PULSE", Vector2(950, 555), Vector2(90, 62), _use_special)
+	dodge_button = _button(root, "DASH", Vector2(1050, 555), Vector2(90, 62), _use_dodge)
 
 func _label(parent: Control, value: String, pos: Vector2, size: Vector2, font_size: int, color: Color) -> Label:
 	var label := Label.new()
@@ -312,10 +433,13 @@ func _use_dodge() -> void:
 		status_label.text = "PHASE DASH ACTIVATED"
 
 func _start_run() -> void:
+	if started:
+		return
 	started = true
-	var button := hud.get_node_or_null("Control/StartRunButton")
-	if button:
-		button.queue_free()
+	if lobby_root and is_instance_valid(lobby_root):
+		lobby_root.get_parent().queue_free()
+	_build_hud()
+	_update_hud()
 	status_label.text = "REACH THE PALACE AND STABILIZE ITS CORE"
 
 func _update_hud() -> void:
