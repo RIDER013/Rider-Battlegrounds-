@@ -50,8 +50,8 @@ export const HUD: React.FC<HUDProps> = ({ stats, palaceHealth, palaceMaxHealth, 
         </div>
         <div className="mb-1 w-full max-w-[190px]"><div className="mb-1 flex justify-between text-[7px] font-black tracking-widest text-amber-200"><span>ENERGY CORE</span><span>{Math.min(100, stats.specialCharge)}%</span></div><div className="h-1.5 overflow-hidden rounded-full bg-slate-950/80"><div className="h-full rounded-full bg-gradient-to-r from-amber-500 to-yellow-100 shadow-[0_0_8px_#fbbf24]" style={{width: `${Math.min(100, stats.specialCharge)}%`}} /></div></div><div className="flex gap-3 sm:gap-2">
           <button onClick={onShoot} className="flex h-10 w-10 sm:h-11 sm:w-11 flex-col items-center justify-center rounded-full border border-amber-300/50 bg-amber-500/20 text-amber-200 shadow-[0_0_18px_rgba(245,158,11,.2)]"><Target size={16}/><span className="text-[6px] font-black">ATTACK</span></button>
-          <button onClick={()=>onTriggerAbility('laser')} className="flex h-11 w-11 flex-col items-center justify-center rounded-full border border-orange-300/50 bg-orange-500/20 text-orange-200"><Star size={16}/><span className="text-[6px] font-black">SPECIAL</span></button>
-          <button onClick={()=>onTriggerAbility('shield')} className="flex h-11 w-11 flex-col items-center justify-center rounded-full border border-sky-300/50 bg-sky-500/20 text-sky-200"><Zap size={16}/><span className="text-[6px] font-black">DODGE</span></button>
+          <button disabled={stats.specialCharge < 100} onClick={()=>onTriggerAbility('laser')} className="flex h-11 w-11 flex-col items-center justify-center rounded-full border border-orange-300/50 bg-orange-500/20 text-orange-200"><Star size={16}/><span className="text-[6px] font-black">SPECIAL</span></button>
+          <button disabled={stats.specialCharge < 25} onClick={()=>onTriggerAbility('shield')} className="flex h-11 w-11 flex-col items-center justify-center rounded-full border border-sky-300/50 bg-sky-500/20 text-sky-200"><Zap size={16}/><span className="text-[6px] font-black">SHIELD</span></button>
         </div>
       </div>
     </div>
