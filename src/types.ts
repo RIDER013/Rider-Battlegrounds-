@@ -12,6 +12,7 @@ export interface PlayerStats {
   credits: number;
   wave: number;
   lane: number; // 0: Left, 1: Center, 2: Right
+  specialCharge: number;
 }
 
 export interface UpgradeItem {
