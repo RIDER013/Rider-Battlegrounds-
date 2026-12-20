@@ -7,6 +7,7 @@ public sealed class MobileGameHUD : MonoBehaviour
     [SerializeField] private PlayerVitals vitals;
     [SerializeField] private RiderSkillController skills;
     [SerializeField] private SafeZoneController safeZone;
+    [SerializeField] private MatchDirector matchDirector;
 
     private GUIStyle panelStyle;
     private GUIStyle textStyle;
@@ -21,6 +22,7 @@ public sealed class MobileGameHUD : MonoBehaviour
         if (vitals == null) vitals = FindFirstObjectByType<PlayerVitals>();
         if (skills == null) skills = FindFirstObjectByType<RiderSkillController>();
         if (safeZone == null) safeZone = FindFirstObjectByType<SafeZoneController>();
+        if (matchDirector == null) matchDirector = FindFirstObjectByType<MatchDirector>();
     }
 
     private void Update()
@@ -60,11 +62,17 @@ public sealed class MobileGameHUD : MonoBehaviour
         float hp = vitals != null ? vitals.Health : 100f;
         float energy = skills != null ? skills.Energy : 0f;
         string zoneText = safeZone == null ? "ZONE: --" : (safeZone.IsPlayerInside ? "ZONE: SAFE" : "ZONE: OUTSIDE");
+        string matchText = matchDirector == null ? "OPPONENTS: --" : "OPPONENTS: " + matchDirector.RemainingOpponents;
+        if (matchDirector != null && matchDirector.State == MatchDirector.MatchState.PlayerEliminated)
+            matchText = "MATCH OVER";
+        else if (matchDirector != null && matchDirector.State == MatchDirector.MatchState.Victory)
+            matchText = "VICTORY";
 
-        GUI.Box(new Rect(pad, pad, 205f * scale, 82f * scale), GUIContent.none, panelStyle);
+        GUI.Box(new Rect(pad, pad, 230f * scale, 108f * scale), GUIContent.none, panelStyle);
         GUI.Label(new Rect(pad + 10f * scale, pad + 7f * scale, 190f * scale, 25f * scale),
             "RIDER  |  HP " + Mathf.CeilToInt(hp) + "   ENERGY " + Mathf.CeilToInt(energy), textStyle);
-        GUI.Label(new Rect(pad + 10f * scale, pad + 39f * scale, 190f * scale, 25f * scale), zoneText, textStyle);
+        GUI.Label(new Rect(pad + 10f * scale, pad + 39f * scale, 210f * scale, 25f * scale), zoneText, textStyle);
+        GUI.Label(new Rect(pad + 10f * scale, pad + 69f * scale, 210f * scale, 25f * scale), matchText, textStyle);
 
         DrawMoveButton(new Rect(left + button + gap, bottom, button, button), "UP", Vector2.up);
         DrawMoveButton(new Rect(left, bottom + button + gap, button, button), "LEFT", Vector2.left);
