@@ -6,6 +6,7 @@ This Unity project is developed separately from the existing React + Three.js pr
 - Futuristic open-world battle royale with a third-person camera.
 - A 900-metre procedural terrain foundation with a river, exploration road, perimeter cliffs, forest clusters, a futuristic city district, ancient ruins and an abandoned research outpost.
 - A custom URP terrain shader that displays the generated vertex-color elevation blend with main-light shading, fog and shadow support.
+- Chunked terrain rendering: a 3×3 world grid, three LOD meshes per chunk, and a high-detail collision mesh retained per chunk. LOD switching is driven by Unity's LODGroup screen-relative thresholds.
 - Distance-based renderer visibility for static forest, cliff, city, ruin and lab groups, using periodic checks and hysteresis to reduce distant prop rendering.
 - Early player movement, touch-input bridge and shrinking safe-zone prototype.
 
@@ -17,7 +18,7 @@ This Unity project is developed separately from the existing React + Three.js pr
 5. Open `Assets/Scenes/RIDER_OpenWorld.unity` and press Play.
 
 ## Current milestone status
-- Procedural world and exploration layout: foundation only; terrain vertex-color shading and static-prop distance visibility are implemented in code, but high-resolution art and in-Unity visual verification remain outstanding.
+- Procedural world and exploration layout: foundation only; terrain vertex-color shading, static-prop distance visibility and chunked three-level terrain LOD are implemented in code, but high-resolution art and in-Unity visual verification remain outstanding.
 - Player: capsule placeholder with third-person movement; not final character art or animation.
 - Safe zone: shrinking ring prototype; damage, match flow and multiplayer are not implemented yet.
 - Android APK: not built or verified.
