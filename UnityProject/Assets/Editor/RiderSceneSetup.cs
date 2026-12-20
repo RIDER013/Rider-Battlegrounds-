@@ -115,6 +115,7 @@ public static class RiderSceneSetup
         world.AddComponent<RiderCityParks>();
         world.AddComponent<RiderRiverfrontPromenade>();
         world.AddComponent<RiderCityCentralPlaza>();
+        world.AddComponent<RiderCityInteriorEnvironment>();
 
         GameObject postFx = new GameObject("RIDER_Global_Post_Processing");
         Volume volume = postFx.AddComponent<Volume>();
