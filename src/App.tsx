@@ -15,8 +15,8 @@ export default function App() {
   const [settings, setSettings] = useState<GameSettings>({ soundEnabled: true, graphicsQuality: 'high' });
   const [stats, setStats] = useState<PlayerStats>({ maxHealth: 100, health: 100, maxShield: 100, shield: 100, damage: 25, fireRate: 4, speed: 10, score: 0, credits: 100, wave: 1, lane: 1 });
   const [palaceHealth, setPalaceHealth] = useState<number>(1500);
-  const [palaceMaxHealth, setPalaceMaxHealth] = useState<number>(1000);
-  const [finalPalaceHp, setFinalPalaceHp] = useState<number>(1000);
+  const [palaceMaxHealth, setPalaceMaxHealth] = useState<number>(1500);
+  const [finalPalaceHp, setFinalPalaceHp] = useState<number>(1500);
   const [elapsedSeconds, setElapsedSeconds] = useState<number>(0);
   const [isVictory, setIsVictory] = useState<boolean>(false);
 
@@ -40,6 +40,9 @@ export default function App() {
       onSpawnWave: (waveNum) => setStats((prev) => ({ ...prev, wave: waveNum })),
     });
     engineRef.current = engine;
+    setPalaceHealth(1500 + (stats.wave - 1) * 400);
+    setPalaceMaxHealth(1500 + (stats.wave - 1) * 400);
+    palaceHealthRef.current = 1500 + (stats.wave - 1) * 400;
     const handleResize = () => {
       if (containerRef.current && engineRef.current) engineRef.current.resize(containerRef.current.clientWidth, containerRef.current.clientHeight);
     };
