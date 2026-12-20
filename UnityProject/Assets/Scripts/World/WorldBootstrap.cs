@@ -150,6 +150,8 @@ public sealed class WorldBootstrap : MonoBehaviour
             cliff.transform.localScale = new Vector3(size, size * Random.Range(1.1f, 2.2f), size * 0.72f);
             cliff.GetComponent<MeshRenderer>().sharedMaterial = CreateMaterial(rockColor * Random.Range(0.75f, 1.15f), 0f);
             Destroy(cliff.GetComponent<SphereCollider>());
+            WorldDistanceVisibility cliffVisibility = cliff.AddComponent<WorldDistanceVisibility>();
+            cliffVisibility.Configure(460f, 35f);
         }
     }
 
@@ -163,9 +165,15 @@ public sealed class WorldBootstrap : MonoBehaviour
             if (Mathf.Abs(x + 115f) < 45f || Mathf.Abs(x) < 22f) continue;
             Vector3 p = new Vector3(x, HeightAt(x, z), z);
             float scale = Random.Range(0.75f, 1.6f);
+            GameObject treeRoot = new GameObject("Forest_Tree_Visibility_Group");
+            treeRoot.transform.SetParent(transform, false);
+            treeRoot.transform.position = p;
+            WorldDistanceVisibility treeVisibility = treeRoot.AddComponent<WorldDistanceVisibility>();
+            treeVisibility.Configure(190f, 30f);
+
             GameObject trunk = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             trunk.name = "Forest_Tree_Trunk";
-            trunk.transform.SetParent(transform, false);
+            trunk.transform.SetParent(treeRoot.transform, false);
             trunk.transform.position = p + Vector3.up * (2.2f * scale);
             trunk.transform.localScale = new Vector3(0.42f, 2.2f, 0.42f) * scale;
             trunk.GetComponent<MeshRenderer>().sharedMaterial = CreateMaterial(new Color(0.19f, 0.13f, 0.10f), 0f);
@@ -173,7 +181,7 @@ public sealed class WorldBootstrap : MonoBehaviour
 
             GameObject crown = GameObject.CreatePrimitive(PrimitiveType.Sphere);
             crown.name = "Pine_Canopy";
-            crown.transform.SetParent(transform, false);
+            crown.transform.SetParent(treeRoot.transform, false);
             crown.transform.position = p + Vector3.up * (5.4f * scale);
             crown.transform.localScale = new Vector3(3.5f, 5.2f, 3.5f) * scale;
             crown.GetComponent<MeshRenderer>().sharedMaterial = CreateMaterial(new Color(0.055f, 0.20f, 0.16f), 0f);
@@ -209,6 +217,8 @@ public sealed class WorldBootstrap : MonoBehaviour
             tower.transform.position = p + Vector3.up * h * 0.5f;
             tower.transform.localScale = new Vector3(w, h, w);
             tower.GetComponent<MeshRenderer>().sharedMaterial = glass;
+            WorldDistanceVisibility towerVisibility = tower.AddComponent<WorldDistanceVisibility>();
+            towerVisibility.Configure(330f, 45f);
 
             GameObject podium = GameObject.CreatePrimitive(PrimitiveType.Cube);
             podium.name = "Tower_Architectural_Podium";
@@ -262,19 +272,24 @@ public sealed class WorldBootstrap : MonoBehaviour
     private void BuildAncientRuins()
     {
         Vector3 p = new Vector3(-170f, HeightAt(-170f, 90f), 90f);
+        GameObject ruinsRoot = new GameObject("Ancient_Ruins_Visibility_Group");
+        ruinsRoot.transform.SetParent(transform, false);
+        ruinsRoot.transform.position = p;
+        WorldDistanceVisibility ruinsVisibility = ruinsRoot.AddComponent<WorldDistanceVisibility>();
+        ruinsVisibility.Configure(240f, 35f);
         Material stone = CreateMaterial(new Color(0.23f, 0.25f, 0.28f), 0f);
         for (int i = 0; i < 3; i++)
         {
             GameObject pillar = GameObject.CreatePrimitive(PrimitiveType.Cube);
             pillar.name = "Ancient_Ruin_Pillar";
-            pillar.transform.SetParent(transform, false);
+            pillar.transform.SetParent(ruinsRoot.transform, false);
             pillar.transform.position = p + new Vector3(i * 15f, 7f, 0f);
             pillar.transform.localScale = new Vector3(3.2f, 14f, 3.5f);
             pillar.GetComponent<MeshRenderer>().sharedMaterial = stone;
         }
         GameObject lintel = GameObject.CreatePrimitive(PrimitiveType.Cube);
         lintel.name = "Ancient_Ruin_Arch_Lintel";
-        lintel.transform.SetParent(transform, false);
+        lintel.transform.SetParent(ruinsRoot.transform, false);
         lintel.transform.position = p + new Vector3(15f, 14.8f, 0f);
         lintel.transform.localScale = new Vector3(33f, 3.2f, 4f);
         lintel.GetComponent<MeshRenderer>().sharedMaterial = stone;
@@ -289,6 +304,8 @@ public sealed class WorldBootstrap : MonoBehaviour
         lab.transform.position = p + new Vector3(0f, 8f, 0f);
         lab.transform.localScale = new Vector3(42f, 16f, 30f);
         lab.GetComponent<MeshRenderer>().sharedMaterial = CreateMaterial(new Color(0.11f, 0.18f, 0.23f), 0f);
+        WorldDistanceVisibility labVisibility = lab.AddComponent<WorldDistanceVisibility>();
+        labVisibility.Configure(310f, 40f);
         GameObject beacon = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
         beacon.name = "Research_Beacon";
         beacon.transform.SetParent(lab.transform, false);
