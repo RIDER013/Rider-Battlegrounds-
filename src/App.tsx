@@ -13,7 +13,7 @@ export default function App() {
   const palaceHealthRef = useRef<number>(1500);
   const [gameState, setGameState] = useState<GameState>('menu');
   const [settings, setSettings] = useState<GameSettings>({ soundEnabled: true, graphicsQuality: 'high' });
-  const [stats, setStats] = useState<PlayerStats>({ maxHealth: 100, health: 100, maxShield: 100, shield: 100, damage: 25, fireRate: 4, speed: 10, score: 0, credits: 100, wave: 1, lane: 1 });
+  const [stats, setStats] = useState<PlayerStats>({ maxHealth: 100, health: 100, maxShield: 100, shield: 100, damage: 25, fireRate: 4, speed: 10, score: 0, credits: 100, wave: 1, lane: 1, specialCharge: 0 });
   const [palaceHealth, setPalaceHealth] = useState<number>(1500);
   const [palaceMaxHealth, setPalaceMaxHealth] = useState<number>(1500);
   const [finalPalaceHp, setFinalPalaceHp] = useState<number>(1500);
