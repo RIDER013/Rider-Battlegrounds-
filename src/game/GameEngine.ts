@@ -472,12 +472,14 @@ export class GameEngine {
     if (abilityType === 'shield') {
       if (this.specialCharge < 25) return;
       this.specialCharge -= 25;
+      this.playerStats.specialCharge = this.specialCharge;
       this.playerStats.shield = this.playerStats.maxShield;
       soundManager.playPowerup();
       this.createExplosion(this.playerGroup.position, 0x3b82f6, 25);
     } else if (abilityType === 'laser') {
       if (this.specialCharge < 100) return;
       this.specialCharge = 0;
+      this.playerStats.specialCharge = 0;
       this.enemies.forEach((en) => {
         if (en.lane === this.currentLaneIndex) {
           en.health = 0;
@@ -489,6 +491,7 @@ export class GameEngine {
     } else if (abilityType === 'emp') {
       if (this.specialCharge < 50) return;
       this.specialCharge -= 50;
+      this.playerStats.specialCharge = this.specialCharge;
       this.palaceHealth = Math.max(0, this.palaceHealth - 350);
       this.enemies.forEach((en) => {
         en.health -= 70;
@@ -650,6 +653,8 @@ export class GameEngine {
               this.playerStats.score += 70;
               this.playerStats.credits += 30;
               this.specialCharge = Math.min(100, this.specialCharge + 18);
+              this.playerStats.specialCharge = this.specialCharge;
+              this.callbacks.onUpdateStats({ specialCharge: this.specialCharge });
               this.spawnEnergyOrb(en.lane, en.z);
               this.cameraShake = Math.max(this.cameraShake, .22);
               this.spawnDamageNumber(en.mesh.position, p.damage);
@@ -741,6 +746,8 @@ export class GameEngine {
       orb.z += 7 * delta; orb.mesh.position.z = orb.z;
       if (orb.lane === this.currentLaneIndex && Math.abs(orb.z - this.playerGroup.position.z) < 3.5) {
         this.specialCharge = Math.min(100, this.specialCharge + 25);
+        this.playerStats.specialCharge = this.specialCharge;
+        this.callbacks.onUpdateStats({ specialCharge: this.specialCharge });
         this.scene.remove(orb.mesh); this.energyOrbs.splice(i, 1); soundManager.playPowerup();
       } else if (orb.z > 58) { this.scene.remove(orb.mesh); this.energyOrbs.splice(i, 1); }
     }
