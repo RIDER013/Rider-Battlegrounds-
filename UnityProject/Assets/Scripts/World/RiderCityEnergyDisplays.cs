@@ -28,6 +28,7 @@ public sealed class RiderCityEnergyDisplays : MonoBehaviour
         public Transform ringB;
         public Transform core;
         public Material coreMaterial;
+        public Material baseMaterial;
         public float phase;
     }
 
@@ -106,6 +107,7 @@ public sealed class RiderCityEnergyDisplays : MonoBehaviour
             ringB = ringB,
             core = coreObject.transform,
             coreMaterial = glow,
+            baseMaterial = metal,
             phase = index * 1.17f
         });
     }
@@ -171,8 +173,6 @@ public sealed class RiderCityEnergyDisplays : MonoBehaviour
     {
         foreach (Display display in displays)
             if (display.coreMaterial != null) Destroy(display.coreMaterial);
-        // Each display currently owns one shared metal material and one glow material.
-        // Glow materials are released above; remove generated metal instances with the root.
-        Material[] unused = System.Array.Empty<Material>();
+            if (display.baseMaterial != null) Destroy(display.baseMaterial);
     }
 }
