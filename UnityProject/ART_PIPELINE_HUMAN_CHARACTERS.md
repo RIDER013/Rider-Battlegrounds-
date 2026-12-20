@@ -37,3 +37,13 @@ The scene keeps its capsule fallback when no generated human prefab is present. 
 
 ## Important current status
 No finished human FBX model or Animator Controller is included yet. The capsule remains a temporary fallback until a real model is generated/imported and visually tested. Do not describe the current build as photorealistic until the model, materials, facial detail, animations and Android rendering have been verified.
+
+
+## Source validation
+Before generating the visual prefab, run **RIDER > Characters > Validate Human Character Source**. The editor report checks:
+- FBX presence and model load.
+- A valid Humanoid Avatar.
+- Available Idle/Stand, Walk, Run/Sprint, Jump, Fall and Land clips.
+- Embedded materials and referenced texture dependencies.
+
+This validator checks import readiness only. It cannot certify photorealism, skin/hair quality, animation correctness, URP shader appearance or device performance. Those require visual review in Unity and testing on Android.
