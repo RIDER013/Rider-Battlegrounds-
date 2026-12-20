@@ -66,6 +66,7 @@ export class GameEngine {
   private totalEnemiesInWave: number = 14;
   private isSoftwareGl: boolean = false;
   private turrets: Array<{ mesh: THREE.Group; shootTimer: number; lane: number }> = [];
+  private torchLights: THREE.PointLight[] = [];
 
   constructor(container: HTMLDivElement, initialStats: PlayerStats, callbacks: GameCallbacks) {
     this.container = container;
@@ -109,7 +110,7 @@ export class GameEngine {
 
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0x020205);
-    this.scene.fog = new THREE.FogExp2(0x020205, 0.0045);
+    this.scene.fog = new THREE.FogExp2(0x24160d, 0.0085);
 
     this.camera = new THREE.PerspectiveCamera(
       52,
@@ -180,7 +181,7 @@ export class GameEngine {
     }
     const texture = new THREE.CanvasTexture(canvas);
     texture.wrapS = texture.wrapT = THREE.RepeatWrapping; texture.repeat.set(5, 9);
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(160, 300), new THREE.MeshStandardMaterial({ map: texture, color: 0x77717a, roughness: 1, metalness: .05 }));
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(160, 300), new THREE.MeshStandardMaterial({ map: texture, color: 0x282329, roughness: 1, metalness: .02 }));
     ground.rotation.x = -Math.PI / 2; ground.position.set(0, 0, -35); ground.receiveShadow = true; this.scene.add(ground);
 
     const laneColors = [0x168cff, 0xe7a92d, 0xe52f4b];
@@ -209,65 +210,131 @@ export class GameEngine {
 
   private createDebrisAndBarricades(x: number, z: number) {
     const group = new THREE.Group();
-    const craterGeo = new THREE.RingGeometry(0.6, 2.8, 8);
-    const craterMat = new THREE.MeshStandardMaterial({ color: 0x010103, roughness: 1 });
-    const crater = new THREE.Mesh(craterGeo, craterMat);
-    crater.rotation.x = -Math.PI / 2;
-    group.add(crater);
+    const craterMat = new THREE.MeshStandardMaterial({ color: 0x080707, roughness: 1 });
+    const craterBowl = new THREE.Mesh(new THREE.CylinderGeometry(2.8, 1.15, .42, 12, 1, false), craterMat);
+    craterBowl.position.y = -.12;
+    craterBowl.scale.set(1, 1, .78);
+    group.add(craterBowl);
+    const craterRim = new THREE.Mesh(new THREE.TorusGeometry(2.25, .28, 6, 12), new THREE.MeshStandardMaterial({ color: 0x383027, roughness: 1 }));
+    craterRim.rotation.x = -Math.PI / 2;
+    craterRim.scale.set(1.15, .8, 1);
+    craterRim.position.y = .12;
+    group.add(craterRim);
 
-    const barGeo = new THREE.BoxGeometry(3.5, 1.8, 1.2);
-    const barMat = new THREE.MeshStandardMaterial({ color: 0x1c140c, roughness: 0.9 });
-    const bar = new THREE.Mesh(barGeo, barMat);
-    bar.position.set((Math.random() - 0.5) * 4, 0.9, (Math.random() - 0.5) * 4);
-    bar.rotation.y = Math.random() * Math.PI;
-    group.add(bar);
-
-    group.position.set(x + (Math.random() - 0.5) * 6, 0.05, z);
+    // Low sandbag berms and rough timber cover along the outer lane edges.
+    for (let i = 0; i < 3; i++) {
+      const bag = new THREE.Mesh(new THREE.SphereGeometry(.62, 8, 6), new THREE.MeshStandardMaterial({ color: 0x51402b, roughness: 1 }));
+      bag.scale.set(1.55, .72, .82);
+      bag.position.set(-2.1 + i * 1.35, .48, 2.1);
+      group.add(bag);
+    }
+    const woodMat = new THREE.MeshStandardMaterial({ color: 0x302014, roughness: .96 });
+    const beam = new THREE.Mesh(new THREE.BoxGeometry(4.8, .32, .42), woodMat);
+    beam.position.set(0, 1.05, -2.25);
+    beam.rotation.y = (Math.random() - .5) * .28;
+    group.add(beam);
+    for (const bx of [-1.75, 1.75]) {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(.28, 1.45, .34), woodMat);
+      post.position.set(bx, .72, -2.25);
+      group.add(post);
+    }
+    group.position.set(x + (Math.random() - .5) * 2, .04, z);
     this.scene.add(group);
   }
 
   private createCastle() {
     this.castleGroup = new THREE.Group();
-    const stone = new THREE.MeshStandardMaterial({ color: 0x211b12, metalness: .72, roughness: .48 });
-    const trim = new THREE.MeshStandardMaterial({ color: 0x80602a, metalness: .88, roughness: .28, emissive: 0x3a2408, emissiveIntensity: .32 });
-    const glass = new THREE.MeshStandardMaterial({ color: 0xffbd50, emissive: 0xff8a20, emissiveIntensity: 2.2, roughness: .22 });
+    const stone = new THREE.MeshStandardMaterial({ color: 0x21180f, metalness: .62, roughness: .58 });
+    const bronze = new THREE.MeshStandardMaterial({ color: 0x765022, metalness: .86, roughness: .3, emissive: 0x281605, emissiveIntensity: .42 });
+    const glass = new THREE.MeshStandardMaterial({ color: 0xffb64b, emissive: 0xff7a18, emissiveIntensity: 2.5, roughness: .2 });
     const wall = new THREE.Mesh(new THREE.BoxGeometry(78, 25, 12), stone);
     wall.position.set(0, 12.5, -126); wall.castShadow = true; this.castleGroup.add(wall);
     const upper = new THREE.Mesh(new THREE.BoxGeometry(48, 18, 12), stone);
     upper.position.set(0, 33, -126); upper.castShadow = true; this.castleGroup.add(upper);
-    const arch = new THREE.Mesh(new THREE.TorusGeometry(9, 1.35, 12, 32, Math.PI), trim);
-    arch.position.set(0, 12, -118); arch.rotation.z = Math.PI; this.castleGroup.add(arch);
-    const gateGlow = new THREE.Mesh(new THREE.PlaneGeometry(15, 19), new THREE.MeshBasicMaterial({ color: 0xffa52c, transparent: true, opacity: .55 }));
-    gateGlow.position.set(0, 9.5, -119.4); this.castleGroup.add(gateGlow);
-    const positions = [-34, -22, 0, 22, 34];
-    positions.forEach((x, i) => {
-      const height = i === 2 ? 58 : (i % 2 ? 43 : 49);
-      const tower = new THREE.Mesh(new THREE.CylinderGeometry(5.2, 7, height, 12), stone);
-      tower.position.set(x, height / 2, -126); tower.castShadow = true; this.castleGroup.add(tower);
-      const ring = new THREE.Mesh(new THREE.CylinderGeometry(5.8, 5.8, 1.2, 12), trim);
-      ring.position.set(x, height * .72, -126); this.castleGroup.add(ring);
-      const roof = new THREE.Mesh(new THREE.ConeGeometry(7.2, 22, 12), trim);
-      roof.position.set(x, height + 10, -126); roof.castShadow = true; this.castleGroup.add(roof);
-      const finial = new THREE.Mesh(new THREE.SphereGeometry(.85, 12, 12), glass);
-      finial.position.set(x, height + 21, -126); this.castleGroup.add(finial);
-    });
-    [-29, -15, 15, 29].forEach(x => {
-      const buttress = new THREE.Mesh(new THREE.ConeGeometry(4.5, 25, 4), trim);
-      buttress.position.set(x, 12, -117); buttress.rotation.z = Math.PI; this.castleGroup.add(buttress);
-    });
-    for (let x = -31; x <= 31; x += 7.75) {
-      const window = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 7), glass);
-      window.position.set(x, 14, -119.7); this.castleGroup.add(window);
-      const frame = new THREE.Mesh(new THREE.BoxGeometry(2.8, 7.8, .5), trim);
-      frame.position.set(x, 14, -120); this.castleGroup.add(frame);
+
+    // Wall battlements: repeated merlons along the parapet.
+    for (let x = -38; x <= 38; x += 4) {
+      const merlon = new THREE.Mesh(new THREE.BoxGeometry(2.2, 3.8, 3.2), bronze);
+      merlon.position.set(x, 27.2, -126); this.castleGroup.add(merlon);
     }
-    [-35, -25, -15, 15, 25, 35].forEach(x => {
-      const torch = new THREE.PointLight(0xff8b32, 3, 25); torch.position.set(x, 16, -116); this.castleGroup.add(torch);
-      const flame = new THREE.Mesh(new THREE.SphereGeometry(.65, 10, 10), new THREE.MeshBasicMaterial({ color: 0xff9b38 }));
-      flame.position.copy(torch.position); this.castleGroup.add(flame);
+    for (let x = -22; x <= 22; x += 4) {
+      const merlon = new THREE.Mesh(new THREE.BoxGeometry(2.1, 3.2, 3), bronze);
+      merlon.position.set(x, 42.5, -126); this.castleGroup.add(merlon);
+    }
+
+    const arch = new THREE.Mesh(new THREE.TorusGeometry(9, 1.35, 12, 32, Math.PI), bronze);
+    arch.position.set(0, 12, -118); arch.rotation.z = Math.PI; this.castleGroup.add(arch);
+    const gateGlow = new THREE.Mesh(new THREE.PlaneGeometry(15, 19), new THREE.MeshBasicMaterial({ color: 0xffa52c, transparent: true, opacity: .58 }));
+    gateGlow.position.set(0, 9.5, -119.4); this.castleGroup.add(gateGlow);
+
+    const towerXs = [-34, -22, 0, 22, 34];
+    towerXs.forEach((x, i) => {
+      const height = i === 2 ? 58 : (i % 2 ? 43 : 49);
+      const lower = new THREE.Mesh(new THREE.CylinderGeometry(6.1, 7.2, height * .72, 16), stone);
+      lower.position.set(x, height * .36, -126); lower.castShadow = true; this.castleGroup.add(lower);
+      const upperTier = new THREE.Mesh(new THREE.CylinderGeometry(5.35, 6.1, height * .28, 16), bronze);
+      upperTier.position.set(x, height * .86, -126); this.castleGroup.add(upperTier);
+      const crownBand = new THREE.Mesh(new THREE.CylinderGeometry(6.1, 6.1, 1.4, 16), bronze);
+      crownBand.position.set(x, height - .2, -126); this.castleGroup.add(crownBand);
+
+      // ConeGeometry points upward by default; its base sits flush on the tower crown.
+      const spire = new THREE.Mesh(new THREE.ConeGeometry(6.7, 18, 16), bronze);
+      spire.position.set(x, height + 8.9, -126);
+      spire.castShadow = true; this.castleGroup.add(spire);
+
+      // Four glowing arched-window motifs on the visible face of every tower.
+      for (let w = 0; w < 4; w++) {
+        const angle = -Math.PI / 2 + w * (Math.PI / 2);
+        const wx = x + Math.sin(angle) * 5.7;
+        const wz = -126 + Math.cos(angle) * 5.7;
+        const pane = new THREE.Mesh(new THREE.PlaneGeometry(1.55, 4.2), glass);
+        pane.position.set(wx, height * .48, wz);
+        pane.rotation.y = angle;
+        this.castleGroup.add(pane);
+        const archCap = new THREE.Mesh(new THREE.TorusGeometry(.78, .13, 6, 12, Math.PI), bronze);
+        archCap.position.set(wx, height * .48 + 2.05, wz);
+        archCap.rotation.y = angle;
+        archCap.rotation.z = Math.PI;
+        this.castleGroup.add(archCap);
+      }
     });
-    const storm = new THREE.Mesh(new THREE.SphereGeometry(260, 24, 16), new THREE.MeshBasicMaterial({ color: 0x080b18, side: THREE.BackSide }));
-    storm.position.set(0, 40, -110); this.castleGroup.add(storm);
+
+    // Warm gate torches; their light intensity is animated in animate().
+    for (const x of [-8, 8]) {
+      const torchLight = new THREE.PointLight(0xff8a2a, 5, 32);
+      torchLight.position.set(x, 14, -116);
+      this.castleGroup.add(torchLight);
+      this.torchLights.push(torchLight);
+      const flame = new THREE.Mesh(new THREE.SphereGeometry(.72, 10, 8), new THREE.MeshBasicMaterial({ color: 0xff9b38 }));
+      flame.position.copy(torchLight.position);
+      this.castleGroup.add(flame);
+    }
+
+    // Decorative vertical light shafts from the turrets (atmospheric VFX, not gameplay projectiles).
+    for (const x of [-34, -22, 0, 22, 34]) {
+      const beam = new THREE.Mesh(new THREE.CylinderGeometry(.22, .8, 34, 10, 1, true), new THREE.MeshBasicMaterial({ color: x === 0 ? 0xffbd45 : 0xff4938, transparent: true, opacity: .28, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+      beam.position.set(x, 38, -108);
+      this.castleGroup.add(beam);
+      const beamLight = new THREE.PointLight(x === 0 ? 0xffb52e : 0xff392d, 2.2, 42);
+      beamLight.position.set(x, 19, -108);
+      this.castleGroup.add(beamLight);
+    }
+
+    const skyCanvas = document.createElement('canvas');
+    skyCanvas.width = 256; skyCanvas.height = 512;
+    const skyCtx = skyCanvas.getContext('2d')!;
+    const gradient = skyCtx.createLinearGradient(0, 0, 0, 512);
+    gradient.addColorStop(0, '#090b17');
+    gradient.addColorStop(.48, '#21170f');
+    gradient.addColorStop(1, '#5a2d12');
+    skyCtx.fillStyle = gradient; skyCtx.fillRect(0, 0, 256, 512);
+    for (let i = 0; i < 90; i++) {
+      skyCtx.fillStyle = 'rgba(190,115,45,.08)';
+      skyCtx.beginPath(); skyCtx.ellipse(Math.random() * 256, Math.random() * 512, 12 + Math.random() * 35, 3 + Math.random() * 12, 0, 0, Math.PI * 2); skyCtx.fill();
+    }
+    const skyTexture = new THREE.CanvasTexture(skyCanvas);
+    const storm = new THREE.Mesh(new THREE.SphereGeometry(270, 32, 24), new THREE.MeshBasicMaterial({ map: skyTexture, side: THREE.BackSide }));
+    storm.position.set(0, 45, -110); this.castleGroup.add(storm);
     this.scene.add(this.castleGroup);
   }
 
@@ -434,6 +501,8 @@ export class GameEngine {
       soundManager.playPowerup();
     }
 
+    this.torchLights.forEach((light, index) => { light.intensity = 4.2 + Math.sin(performance.now() * .009 + index * 2.1) * 1.1 + Math.random() * .45; });
+
     this.turrets.forEach((t) => {
       t.shootTimer += delta;
       if (t.shootTimer > 2.2) {
@@ -573,24 +642,43 @@ export class GameEngine {
     const typeRand = Math.random();
     let maxHealth = 70;
     let speed = 17;
+    const armor = new THREE.MeshStandardMaterial({ color: 0x30242a, metalness: .88, roughness: .28 });
+    const redArmor = new THREE.MeshStandardMaterial({ color: 0x761d24, metalness: .82, roughness: .3, emissive: 0x300407, emissiveIntensity: .65 });
+    const eyeMat = new THREE.MeshBasicMaterial({ color: 0xff1c32 });
+    const core = new THREE.MeshStandardMaterial({ color: 0x9d2028, emissive: 0xff1028, emissiveIntensity: 1.8, metalness: .5 });
 
     if (typeRand > 0.6) {
-      maxHealth = 160;
-      speed = 12;
-      const bodyGeo = new THREE.BoxGeometry(2.4, 2.4, 2.4);
-      const mat = new THREE.MeshStandardMaterial({ color: 0xef4444, metalness: 0.85, roughness: 0.25 });
-      const mesh = new THREE.Mesh(bodyGeo, mat);
-      mesh.position.y = 1.2;
-      group.add(mesh);
+      maxHealth = 160; speed = 12;
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(2.5, 2.7, 1.8), armor);
+      torso.position.y = 2.05; group.add(torso);
+      const chest = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.15, .35), redArmor);
+      chest.position.set(0, 2.15, -1); group.add(chest);
+      const head = new THREE.Mesh(new THREE.BoxGeometry(1.35, 1.05, 1.1), armor);
+      head.position.set(0, 3.75, -.1); group.add(head);
+      for (const side of [-1, 1]) {
+        const shoulder = new THREE.Mesh(new THREE.BoxGeometry(1.05, .8, 1.25), redArmor);
+        shoulder.position.set(side * 1.65, 2.95, -.05); group.add(shoulder);
+        const arm = new THREE.Mesh(new THREE.CylinderGeometry(.38, .48, 1.8, 8), armor);
+        arm.rotation.z = side * -.18; arm.position.set(side * 1.85, 1.85, -.1); group.add(arm);
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(.72, 1.35, .8), armor);
+        leg.position.set(side * .65, .7, .1); group.add(leg);
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(.19, 8, 8), eyeMat);
+        eye.position.set(side * .34, 3.82, -.72); group.add(eye);
+      }
+      const coreLight = new THREE.PointLight(0xff152d, 2, 7); coreLight.position.set(0, 2.2, -1.35); group.add(coreLight);
     } else {
-      maxHealth = 50;
-      speed = 22;
-      const droneGeo = new THREE.ConeGeometry(1.4, 2.4, 6);
-      const mat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.8, roughness: 0.2 });
-      const mesh = new THREE.Mesh(droneGeo, mat);
-      mesh.rotation.x = Math.PI;
-      mesh.position.y = 1.2;
-      group.add(mesh);
+      maxHealth = 50; speed = 22;
+      const body = new THREE.Mesh(new THREE.OctahedronGeometry(1.45, 1), redArmor);
+      body.position.y = 1.55; body.scale.set(1.2, .8, 1); group.add(body);
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(.28, 10, 8), eyeMat);
+      eye.position.set(0, 1.65, -1.25); group.add(eye);
+      for (const side of [-1, 1]) {
+        const wing = new THREE.Mesh(new THREE.BoxGeometry(1.8, .22, .65), armor);
+        wing.position.set(side * 1.55, 1.55, .1); group.add(wing);
+        const pod = new THREE.Mesh(new THREE.CylinderGeometry(.32, .48, .8, 8), redArmor);
+        pod.rotation.z = Math.PI / 2; pod.position.set(side * 2.25, 1.45, .1); group.add(pod);
+      }
+      const eyeLight = new THREE.PointLight(0xff1028, 1.8, 6); eyeLight.position.set(0, 1.7, -1.5); group.add(eyeLight);
     }
 
     group.position.set(x, 0, z);
