@@ -79,3 +79,14 @@ Use **RIDER > Characters > Analyze Character Textures** to inspect external imag
 After reviewing the analysis, **RIDER > Characters > Apply Mobile Character Texture Profile** applies those maximum sizes, enables mipmaps and selects Unity's compressed texture import mode with medium compression quality. The source image files are not edited. The profile does not force a specific GPU compression format; Unity/platform build settings still determine the final runtime texture format. Filename classification is only a starting point: inspect each character's actual texture set and adjust individual import settings where needed.
 
 This is an initial memory-conscious profile, not a verified Android memory budget. Texture memory depends on actual dimensions, formats, mipmaps, number of materials and simultaneous character instances. Check skin/face detail, hair edges, visual artifacts and runtime memory/GPU use on the target Android device before shipping. No character image textures are currently bundled, so the tool will report no external textures until a model/texture set is imported.
+
+
+## Facial blend-shape setup
+
+For a licensed humanoid model that includes facial blend shapes, select its imported model or saved character prefab and run **RIDER > Characters > Analyze Facial Blend Shapes**. The scan reports each SkinnedMeshRenderer, mesh name, blend-shape count and exact blend-shape names. Use this report to inspect the model's actual facial controls.
+
+For a saved prefab, run **RIDER > Characters > Configure Facial Expression Controller**. The editor tool searches for likely smile, left/right blink, brow-raise and jaw-open channels by name, adds or updates a `RiderFacialExpressionController`, and saves the prefab only after confirmation. Unmatched channels remain disabled; name matching is a convenience and must be reviewed in the Inspector because naming conventions differ between character sources.
+
+The runtime component exposes `SetSmile`, `SetBlinkLeft`, `SetBlinkRight`, `SetBlink`, `SetBrowRaise`, `SetJawOpen` and `ResetExpression`. Values are blend-shape weights from 0 to 100. This is a manual control foundation, not an automatic emotion/AI system and it does not generate blend shapes or facial animation clips.
+
+Current limitation: no real human FBX with facial blend shapes is bundled, so facial mapping and expression quality cannot yet be verified. Import a licensed model, inspect the detected indices and test expressions in Unity before relying on them in gameplay.
