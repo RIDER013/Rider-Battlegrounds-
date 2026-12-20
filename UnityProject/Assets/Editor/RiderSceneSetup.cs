@@ -100,6 +100,9 @@ public static class RiderSceneSetup
         RenderSettings.fogMode = FogMode.ExponentialSquared;
         RenderSettings.fogDensity = 0.00048f;
 
+        // Attach the runtime day/night controller after the initial sky and fog are configured.
+        sun.AddComponent<RiderDayNightCycle>();
+
         GameObject postFx = new GameObject("RIDER_Global_Post_Processing");
         Volume volume = postFx.AddComponent<Volume>();
         volume.isGlobal = true;
