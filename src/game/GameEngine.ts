@@ -465,6 +465,8 @@ export class GameEngine {
       damage: this.playerStats.damage,
     });
 
+    this.createExplosion(new THREE.Vector3(this.playerX, 2.1, this.playerGroup.position.z - 3.2), 0xffc04a, 5);
+    this.cameraShake = Math.max(this.cameraShake, .035);
     soundManager.playLaser();
   }
 
