@@ -17,6 +17,7 @@ This Unity project is developed separately from the existing React + Three.js pr
 - Animated city energy displays: lightweight power kiosks with rotating emissive rings, pulsing floating cores and status labels. These are decorative city props only; they are not interactive gameplay systems and do not change player energy.
 - Futuristic landing infrastructure: configurable rooftop/ground landing pads with deck markings, perimeter approach lights, pulsing beacons and parked autonomous shuttle props. These are decorative set pieces only; vehicle boarding, take-off and player transport are not implemented.
 - Animated city ground traffic: a configurable set of lightweight futuristic autonomous cars follows a closed elevated-terrain route through the city, with body, cabin and emissive front/rear lights. Vehicles are ambience only, have no colliders and are not player-drivable.
+- Elevated city metro: a lightweight raised circular track with paired rails, support pylons and configurable multi-car trains moving continuously around the city district. Metro cars are decorative ambience only; stations, boarding, passenger interaction and transport gameplay are not implemented.
 - Early player movement, touch-input bridge and shrinking safe-zone prototype.
 
 ## Open the project
@@ -31,7 +32,7 @@ This Unity project is developed separately from the existing React + Three.js pr
 - Player: capsule placeholder with third-person movement; not final character art or animation.
 - Safe zone: shrinking ring prototype; damage, match flow and multiplayer are not implemented yet.
 - Android APK: not built or verified.
-- Weather, day/night, ambient sky traffic, holographic signage, city energy displays, landing infrastructure and animated ground traffic: code foundations committed; Unity compile, visual behaviour, prop placement, text readability and mobile performance remain unverified.
+- Weather, day/night, ambient sky traffic, holographic signage, city energy displays, landing infrastructure, animated ground traffic and elevated metro: code foundations committed; Unity compile, visual behaviour, prop placement, text readability and mobile performance remain unverified.
 
 ## Art and asset policy
 Final character, environment, animation, audio and VFX assets will be selected from suitable sources only after their license, attribution requirements, file size and Android performance suitability are checked. The project will not claim third-party assets are editable or redistributable unless their license allows it.
