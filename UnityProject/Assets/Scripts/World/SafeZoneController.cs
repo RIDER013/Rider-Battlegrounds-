@@ -8,11 +8,15 @@ public sealed class SafeZoneController : MonoBehaviour
     [SerializeField, Min(10f)] private float finalRadius = 35f;
     [SerializeField, Min(30f)] private float shrinkDuration = 480f;
     [SerializeField, Range(24, 128)] private int circleSegments = 72;
+    [SerializeField, Min(0f)] private float outsideDamagePerSecond = 5f;
 
     public bool IsPlayerInside { get; private set; } = true;
     public float CurrentRadius { get; private set; }
+    public float ElapsedTime => elapsed;
+    public float RemainingShrinkTime => Mathf.Max(0f, shrinkDuration - elapsed);
 
     private LineRenderer ring;
+    private PlayerVitals playerVitals;
     private float elapsed;
 
     private void Awake()
@@ -38,6 +42,8 @@ public sealed class SafeZoneController : MonoBehaviour
             Vector3 flatOffset = player.position - transform.position;
             flatOffset.y = 0f;
             IsPlayerInside = flatOffset.magnitude <= CurrentRadius;
+            if (!IsPlayerInside && playerVitals != null)
+                playerVitals.ApplyDamage(outsideDamagePerSecond * Time.deltaTime);
         }
     }
 
@@ -54,5 +60,9 @@ public sealed class SafeZoneController : MonoBehaviour
         }
     }
 
-    public void SetPlayer(Transform value) => player = value;
+    public void SetPlayer(Transform value)
+    {
+        player = value;
+        playerVitals = value != null ? value.GetComponent<PlayerVitals>() : null;
+    }
 }
