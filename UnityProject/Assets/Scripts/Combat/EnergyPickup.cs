@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 
 [RequireComponent(typeof(SphereCollider))]
@@ -10,10 +11,18 @@ public sealed class EnergyPickup : MonoBehaviour
 
     private void Awake()
     {
-        startPosition = transform.position;
         SphereCollider trigger = GetComponent<SphereCollider>();
         trigger.isTrigger = true;
         trigger.radius = 1.5f;
+    }
+
+    private IEnumerator Start()
+    {
+        yield return null;
+        Vector3 rayOrigin = transform.position + Vector3.up * 150f;
+        if (Physics.Raycast(rayOrigin, Vector3.down, out RaycastHit hit, 300f, ~0, QueryTriggerInteraction.Ignore))
+            transform.position = hit.point + Vector3.up * 1.5f;
+        startPosition = transform.position;
     }
 
     private void Update()
