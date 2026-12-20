@@ -71,3 +71,11 @@ To configure a real character prefab with authored lower-detail meshes, create c
 The editor utility configures a Unity `LODGroup` with screen-relative transition thresholds of 60%, 25%, and optionally 8%, with cross-fading enabled. It does not generate simplified meshes, alter source FBX geometry, or assign LODs automatically because safe reduction depends on the character's topology, silhouette, materials, rig and animation. Keep skinned mesh renderers and their bones valid in every level. Verify transitions and visual quality in the Unity Editor, then profile CPU/GPU and memory on the target Android device before choosing final thresholds.
 
 Current limitation: no real human FBX or authored LOD mesh variants are included in the repository, so this tool cannot yet configure or demonstrate a real character LOD setup.
+
+
+## Character texture memory profile
+Use **RIDER > Characters > Analyze Character Textures** to inspect external image textures under `Assets/Characters/` without changing them. The report classifies filenames containing `face`, `skin` or `head` as higher-detail candidates (2048 maximum) and other character textures as standard candidates (1024 maximum).
+
+After reviewing the analysis, **RIDER > Characters > Apply Mobile Character Texture Profile** applies those maximum sizes, enables mipmaps and selects Unity's compressed texture import mode with medium compression quality. The source image files are not edited. The profile does not force a specific GPU compression format; Unity/platform build settings still determine the final runtime texture format. Filename classification is only a starting point: inspect each character's actual texture set and adjust individual import settings where needed.
+
+This is an initial memory-conscious profile, not a verified Android memory budget. Texture memory depends on actual dimensions, formats, mipmaps, number of materials and simultaneous character instances. Check skin/face detail, hair edges, visual artifacts and runtime memory/GPU use on the target Android device before shipping. No character image textures are currently bundled, so the tool will report no external textures until a model/texture set is imported.
