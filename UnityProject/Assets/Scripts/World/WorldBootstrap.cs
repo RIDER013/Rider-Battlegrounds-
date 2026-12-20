@@ -41,54 +41,131 @@ public sealed class WorldBootstrap : MonoBehaviour
 
     private void BuildTerrain()
     {
-        GameObject terrain = new GameObject("World_Terrain");
-        terrain.transform.SetParent(transform, false);
-        Mesh mesh = new Mesh { name = "RIDER_900m_Procedural_Terrain" };
-        mesh.indexFormat = resolution > 128 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16;
+        // Split the world into independently culled terrain chunks. Each chunk
+        // owns three render meshes and one stable high-detail collision mesh.
+        const int chunksPerSide = 3;
+        float chunkSize = worldSize / chunksPerSide;
+        int highSegments = Mathf.Max(16, resolution / chunksPerSide);
+        int mediumSegments = Mathf.Max(8, highSegments / 2);
+        int lowSegments = Mathf.Max(4, highSegments / 4);
+        Material terrainMaterial = CreateTerrainMaterial();
 
-        int side = resolution + 1;
+        for (int z = 0; z < chunksPerSide; z++)
+        {
+            for (int x = 0; x < chunksPerSide; x++)
+            {
+                float minX = -worldSize * 0.5f + x * chunkSize;
+                float minZ = -worldSize * 0.5f + z * chunkSize;
+                BuildTerrainChunk(x, z, minX, minZ, chunkSize,
+                    highSegments, mediumSegments, lowSegments, terrainMaterial);
+            }
+        }
+    }
+
+    private void BuildTerrainChunk(
+        int chunkX, int chunkZ, float minX, float minZ, float chunkSize,
+        int highSegments, int mediumSegments, int lowSegments, Material material)
+    {
+        GameObject chunk = new GameObject("Terrain_Chunk_" + chunkX + "_" + chunkZ);
+        chunk.transform.SetParent(transform, false);
+        chunk.transform.position = new Vector3(minX + chunkSize * 0.5f, 0f, minZ + chunkSize * 0.5f);
+
+        Mesh highMesh = CreateTerrainChunkMesh(
+            "Terrain_High_" + chunkX + "_" + chunkZ, minX, minZ, chunkSize, highSegments);
+        Mesh mediumMesh = CreateTerrainChunkMesh(
+            "Terrain_Medium_" + chunkX + "_" + chunkZ, minX, minZ, chunkSize, mediumSegments);
+        Mesh lowMesh = CreateTerrainChunkMesh(
+            "Terrain_Low_" + chunkX + "_" + chunkZ, minX, minZ, chunkSize, lowSegments);
+
+        MeshFilter highFilter = CreateTerrainLodObject(chunk.transform, "LOD0_High", highMesh, material);
+        MeshFilter mediumFilter = CreateTerrainLodObject(chunk.transform, "LOD1_Medium", mediumMesh, material);
+        MeshFilter lowFilter = CreateTerrainLodObject(chunk.transform, "LOD2_Low", lowMesh, material);
+
+        MeshCollider collider = chunk.AddComponent<MeshCollider>();
+        collider.sharedMesh = highMesh;
+
+        LODGroup lodGroup = chunk.AddComponent<LODGroup>();
+        lodGroup.fadeMode = LODFadeMode.None;
+        lodGroup.animateCrossFading = false;
+        lodGroup.SetLODs(new[]
+        {
+            new LOD(0.55f, new Renderer[] { highFilter.GetComponent<MeshRenderer>() }),
+            new LOD(0.22f, new Renderer[] { mediumFilter.GetComponent<MeshRenderer>() }),
+            new LOD(0.06f, new Renderer[] { lowFilter.GetComponent<MeshRenderer>() })
+        });
+        lodGroup.RecalculateBounds();
+        lodGroup.size = chunkSize * 1.6f;
+    }
+
+    private MeshFilter CreateTerrainLodObject(Transform parent, string objectName, Mesh mesh, Material material)
+    {
+        GameObject level = new GameObject(objectName);
+        level.transform.SetParent(parent, false);
+        MeshFilter filter = level.AddComponent<MeshFilter>();
+        filter.sharedMesh = mesh;
+        MeshRenderer renderer = level.AddComponent<MeshRenderer>();
+        renderer.sharedMaterial = material;
+        renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+        renderer.receiveShadows = true;
+        return filter;
+    }
+
+    private Mesh CreateTerrainChunkMesh(
+        string meshName, float minX, float minZ, float chunkSize, int segments)
+    {
+        Mesh mesh = new Mesh { name = meshName };
+        int side = segments + 1;
         Vector3[] vertices = new Vector3[side * side];
+        Vector3[] normals = new Vector3[vertices.Length];
         Vector2[] uv = new Vector2[vertices.Length];
         Color[] colors = new Color[vertices.Length];
-        int[] triangles = new int[resolution * resolution * 6];
+        int[] triangles = new int[segments * segments * 6];
+        float sampleStep = Mathf.Max(0.5f, chunkSize / segments * 0.35f);
 
         for (int z = 0; z < side; z++)
         {
             for (int x = 0; x < side; x++)
             {
                 int index = z * side + x;
-                float wx = ((float)x / resolution - 0.5f) * worldSize;
-                float wz = ((float)z / resolution - 0.5f) * worldSize;
+                float wx = minX + (float)x / segments * chunkSize;
+                float wz = minZ + (float)z / segments * chunkSize;
                 float h = HeightAt(wx, wz);
-                vertices[index] = new Vector3(wx, h, wz);
-                uv[index] = new Vector2((float)x / resolution * 12f, (float)z / resolution * 12f);
+                float left = HeightAt(wx - sampleStep, wz);
+                float right = HeightAt(wx + sampleStep, wz);
+                float back = HeightAt(wx, wz - sampleStep);
+                float forward = HeightAt(wx, wz + sampleStep);
+
+                vertices[index] = new Vector3(wx - (minX + chunkSize * 0.5f), h, wz - (minZ + chunkSize * 0.5f));
+                normals[index] = new Vector3(left - right, sampleStep * 2f, back - forward).normalized;
+                uv[index] = new Vector2(wx / 75f, wz / 75f);
                 float blend = Mathf.InverseLerp(5f, heightScale * 0.88f, h);
                 colors[index] = Color.Lerp(lowland, highland, blend);
             }
         }
 
         int ti = 0;
-        for (int z = 0; z < resolution; z++)
+        for (int z = 0; z < segments; z++)
         {
-            for (int x = 0; x < resolution; x++)
+            for (int x = 0; x < segments; x++)
             {
                 int a = z * side + x;
                 int b = a + side;
-                triangles[ti++] = a; triangles[ti++] = b; triangles[ti++] = a + 1;
-                triangles[ti++] = a + 1; triangles[ti++] = b; triangles[ti++] = b + 1;
+                triangles[ti++] = a;
+                triangles[ti++] = b;
+                triangles[ti++] = a + 1;
+                triangles[ti++] = a + 1;
+                triangles[ti++] = b;
+                triangles[ti++] = b + 1;
             }
         }
 
         mesh.vertices = vertices;
+        mesh.normals = normals;
         mesh.uv = uv;
         mesh.colors = colors;
         mesh.triangles = triangles;
-        mesh.RecalculateNormals();
-        MeshFilter filter = terrain.AddComponent<MeshFilter>();
-        filter.sharedMesh = mesh;
-        MeshRenderer renderer = terrain.AddComponent<MeshRenderer>();
-        renderer.sharedMaterial = CreateTerrainMaterial();
-        terrain.AddComponent<MeshCollider>().sharedMesh = mesh;
+        mesh.RecalculateBounds();
+        return mesh;
     }
 
     private Material CreateTerrainMaterial()
