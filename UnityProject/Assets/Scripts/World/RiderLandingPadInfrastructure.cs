@@ -169,7 +169,7 @@ public sealed class RiderLandingPadInfrastructure : MonoBehaviour
         }
     }
 
-    private void AssignVisual(GameObject obj, Material material)
+    private static void AssignVisual(GameObject obj, Material material)
     {
         Renderer renderer = obj.GetComponent<Renderer>();
         renderer.sharedMaterial = material;
