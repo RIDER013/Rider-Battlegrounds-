@@ -107,6 +107,7 @@ public static class RiderSceneSetup
         world.AddComponent<RiderCityGroundTraffic>();
         world.AddComponent<RiderCityMetro>();
         world.AddComponent<RiderMetroStations>();
+        world.AddComponent<RiderCitySkybridges>();
 
         GameObject postFx = new GameObject("RIDER_Global_Post_Processing");
         Volume volume = postFx.AddComponent<Volume>();
