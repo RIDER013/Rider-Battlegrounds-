@@ -8,6 +8,7 @@ This Unity project is developed separately from the existing React + Three.js pr
 - A custom URP terrain shader that displays the generated vertex-color elevation blend with main-light shading, fog and shadow support.
 - Chunked terrain rendering: a 3×3 world grid, three LOD meshes per chunk, and a high-detail collision mesh retained per chunk. LOD switching is driven by Unity's LODGroup screen-relative thresholds.
 - Distance-based renderer visibility for static forest, cliff, city, ruin and lab groups, using periodic checks and hysteresis to reduce distant prop rendering.
+- Mobile graphics profiles: Low, Medium and High presets for shadow distance/quality, LOD bias, anti-aliasing and target frame rate. A conservative hardware-based recommendation is selected on first launch; a saved user selection takes priority on later launches. This code is not yet benchmarked on Android devices.
 - Early player movement, touch-input bridge and shrinking safe-zone prototype.
 
 ## Open the project
