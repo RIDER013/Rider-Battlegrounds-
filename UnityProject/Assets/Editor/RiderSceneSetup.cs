@@ -159,6 +159,35 @@ public static class RiderSceneSetup
             characterRoot.AddComponent<RiderHumanAnimator>();
     }
 
+    private static Material CreateRiderMaterial(Color baseColor, Color emissionColor, float smoothness)
+    {
+        Shader shader = Shader.Find("Universal Render Pipeline/Lit");
+        if (shader == null) shader = Shader.Find("Standard");
+        if (shader == null)
+        {
+            Debug.LogError("RIDER could not find a compatible shader for an emissive gameplay material.");
+            return null;
+        }
+
+        Material material = new Material(shader);
+        if (material.HasProperty("_BaseColor"))
+            material.SetColor("_BaseColor", baseColor);
+        else
+            material.color = baseColor;
+
+        if (material.HasProperty("_Smoothness"))
+            material.SetFloat("_Smoothness", smoothness);
+
+        if (material.HasProperty("_EmissionColor"))
+        {
+            material.EnableKeyword("_EMISSION");
+            material.SetColor("_EmissionColor", emissionColor);
+        }
+
+        material.enableInstancing = true;
+        return material;
+    }
+
     private static void SpawnPrototypeBots()
     {
         Vector3[] positions =
@@ -186,10 +215,10 @@ public static class RiderSceneSetup
             eye.transform.localPosition = new Vector3(0f, 0.48f, 0.43f);
             eye.transform.localScale = new Vector3(0.38f, 0.22f, 0.12f);
             Renderer renderer = eye.GetComponent<Renderer>();
-            Material glow = new Material(Shader.Find("Standard"));
-            glow.color = new Color(1f, 0.06f, 0.12f);
-            glow.EnableKeyword("_EMISSION");
-            glow.SetColor("_EmissionColor", new Color(1f, 0.015f, 0.035f) * 2.5f);
+            Material glow = CreateRiderMaterial(
+                new Color(1f, 0.06f, 0.12f),
+                new Color(1f, 0.015f, 0.035f) * 2.5f,
+                0.15f);
             renderer.sharedMaterial = glow;
             Object.DestroyImmediate(eye.GetComponent<Collider>());
         }
@@ -215,10 +244,10 @@ public static class RiderSceneSetup
             SphereCollider trigger = shard.AddComponent<SphereCollider>();
             trigger.isTrigger = true;
             shard.AddComponent<EnergyPickup>();
-            Material glow = new Material(Shader.Find("Standard"));
-            glow.color = new Color(0.12f, 0.85f, 1f);
-            glow.EnableKeyword("_EMISSION");
-            glow.SetColor("_EmissionColor", new Color(0.05f, 0.7f, 1f) * 2.2f);
+            Material glow = CreateRiderMaterial(
+                new Color(0.12f, 0.85f, 1f),
+                new Color(0.05f, 0.7f, 1f) * 2.2f,
+                0.12f);
             shard.GetComponent<Renderer>().sharedMaterial = glow;
         }
     }
