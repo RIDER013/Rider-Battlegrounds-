@@ -16,6 +16,10 @@ public sealed class ThirdPersonMotor : MonoBehaviour
     private bool sprintHeld;
     private bool jumpQueued;
     private float verticalSpeed;
+    public float AnimationMoveAmount { get; private set; }
+    public bool IsGrounded => controller != null && controller.isGrounded;
+    public float VerticalVelocity => verticalSpeed;
+    public bool IsSprinting => sprintHeld;
 
     private void Awake()
     {
@@ -31,6 +35,7 @@ public sealed class ThirdPersonMotor : MonoBehaviour
         keyboard = new Vector2(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical"));
 #endif
         Vector2 input = Vector2.ClampMagnitude(keyboard + mobileMove, 1f);
+        AnimationMoveAmount = input.magnitude;
 
         Vector3 forward = cameraTransform != null ? cameraTransform.forward : Vector3.forward;
         Vector3 right = cameraTransform != null ? cameraTransform.right : Vector3.right;
