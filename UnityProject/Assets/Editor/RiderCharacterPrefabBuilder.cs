@@ -88,9 +88,12 @@ public static class RiderCharacterPrefabBuilder
         locomotion.motion = blend;
         machine.defaultState = locomotion;
 
-        AnimatorState jumpState = jump != null ? machine.AddState("Jump", jump) : null;
-        AnimatorState fallState = fall != null ? machine.AddState("Fall", fall) : null;
-        AnimatorState landState = land != null ? machine.AddState("Land", land) : null;
+        AnimatorState jumpState = jump != null ? machine.AddState("Jump") : null;
+        AnimatorState fallState = fall != null ? machine.AddState("Fall") : null;
+        AnimatorState landState = land != null ? machine.AddState("Land") : null;
+        if (jumpState != null) jumpState.motion = jump;
+        if (fallState != null) fallState.motion = fall;
+        if (landState != null) landState.motion = land;
 
         if (jumpState != null)
         {
