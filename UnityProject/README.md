@@ -9,8 +9,9 @@ This Unity project is developed separately from the existing React + Three.js pr
 - Chunked terrain rendering: a 3×3 world grid, three LOD meshes per chunk, and a high-detail collision mesh retained per chunk. LOD switching is driven by Unity's LODGroup screen-relative thresholds.
 - Distance-based renderer visibility for static forest, cliff, city, ruin and lab groups, using periodic checks and hysteresis to reduce distant prop rendering.
 - Mobile graphics profiles: Low, Medium and High presets for shadow distance/quality, LOD bias, anti-aliasing and target frame rate. A conservative hardware-based recommendation is selected on first launch; a saved user selection takes priority on later launches. This code is not yet benchmarked on Android devices.
-- URP material compatibility pass: bot energy cores and collectible energy shards now use a shared URP/Lit-first emissive material setup with a built-in shader fallback, instead of hard-coding the Standard shader. In-Unity shader compilation and visual checks are still required.
-- Dynamic day/night cycle: a 12-minute configurable cycle rotates the directional sun and blends ambient sky/equator/ground colors, fog, reflection intensity and procedural skybox tint/exposure. It is attached automatically by the generated scene setup; visual timing and lighting still need Unity runtime verification.
+- URP material compatibility pass: bot energy cores and collectible energy shards use a shared URP/Lit-first emissive material setup with a built-in shader fallback. In-Unity shader compilation and visual checks are still required.
+- Dynamic day/night cycle: a 12-minute configurable cycle rotates the directional sun and blends ambient sky/equator/ground colors, fog, reflection intensity and procedural skybox tint/exposure. Visual timing and lighting still need Unity runtime verification.
+- Dynamic weather foundation: Clear, Cloudy and Rain states with smooth atmospheric fog blending and a camera-following local rain particle field. Weather can be changed at runtime through the RiderDynamicWeather.SetWeather API. The current weather system is visual only and does not alter gameplay physics or wet-surface materials.
 - Early player movement, touch-input bridge and shrinking safe-zone prototype.
 
 ## Open the project
@@ -25,6 +26,7 @@ This Unity project is developed separately from the existing React + Three.js pr
 - Player: capsule placeholder with third-person movement; not final character art or animation.
 - Safe zone: shrinking ring prototype; damage, match flow and multiplayer are not implemented yet.
 - Android APK: not built or verified.
+- Weather and day/night: code foundation committed; Unity compile, visual behaviour and mobile performance remain unverified.
 
 ## Art and asset policy
 Final character, environment, animation, audio and VFX assets will be selected from suitable sources only after their license, attribution requirements, file size and Android performance suitability are checked. The project will not claim third-party assets are editable or redistributable unless their license allows it.
