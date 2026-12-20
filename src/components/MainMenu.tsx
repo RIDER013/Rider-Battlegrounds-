@@ -1,5 +1,5 @@
 import React from 'react';
-import { Shield, Swords, Zap, Volume2, VolumeX, Play } from 'lucide-react';
+import { Volume2, VolumeX, Play } from 'lucide-react';
 import { GameSettings } from '../types';
 import { soundManager } from '../utils/audio';
 
@@ -18,60 +18,41 @@ export const MainMenu: React.FC<MainMenuProps> = ({ onStartGame, settings, onUpd
   };
 
   return (
-    <div className="absolute inset-0 z-20 flex items-center justify-center bg-slate-950/90 backdrop-blur-md px-4">
-      <div className="max-w-xl w-full bg-slate-900 border border-slate-800 rounded-2xl p-8 shadow-2xl text-slate-100 flex flex-col items-center text-center">
-        {/* Title */}
-        <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-amber-400 mb-6 shadow-inner">
-          <Swords className="w-8 h-8" />
-        </div>
-        <h1 className="text-3xl font-bold tracking-tight text-white mb-2">
-          Golden Citadel: 3D Battleground
-        </h1>
-        <p className="text-slate-400 text-sm mb-8 leading-relaxed max-w-md">
-          Command your battle mech across three strategic lanes. Attack the massive dark-gold palace, destroy enemy defenders, and siege the fortress.
+    <main className="absolute inset-0 z-20 overflow-hidden pointer-events-none">
+      {/* Subtle edge shading keeps the live 3D palace visible behind the lobby. */}
+      <div className="absolute inset-0 bg-gradient-to-b from-slate-950/35 via-transparent to-slate-950/45" />
+
+      <div className="absolute inset-x-0 top-[17%] flex flex-col items-center px-4 text-center">
+        <p className="mb-3 text-[10px] sm:text-xs font-semibold uppercase tracking-[0.48em] text-amber-200/75">
+          The fortress awaits
         </p>
-
-        {/* Controls summary */}
-        <div className="grid grid-cols-2 gap-4 w-full mb-8 text-left text-xs bg-slate-950/60 p-4 rounded-xl border border-slate-800/80">
-          <div>
-            <span className="font-semibold text-slate-200 block mb-1">Keyboard Controls</span>
-            <ul className="space-y-1 text-slate-400">
-              <li>• A / D or Left / Right: Switch Lanes</li>
-              <li>• Space / W: Fire Weapons</li>
-              <li>• Q / E: Special Abilities</li>
-            </ul>
-          </div>
-          <div>
-            <span className="font-semibold text-slate-200 block mb-1">Tactical Objective</span>
-            <ul className="space-y-1 text-slate-400">
-              <li>• Destroy enemy drones & mechs</li>
-              <li>• Deplete the Dark-Gold Palace HP</li>
-              <li>• Earn credits to buy upgrades</li>
-            </ul>
-          </div>
-        </div>
-
-        {/* Action Buttons */}
-        <div className="flex items-center gap-4 w-full">
-          <button
-            onClick={() => {
-              soundManager.playClick();
-              onStartGame();
-            }}
-            className="flex-1 flex items-center justify-center gap-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold py-3.5 px-6 rounded-xl transition-all shadow-lg shadow-amber-500/20 cursor-pointer"
-          >
-            <Play className="w-5 h-5 fill-slate-950" />
-            <span>Launch Assault</span>
-          </button>
-          <button
-            onClick={toggleSound}
-            className="flex items-center justify-center w-12 h-12 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl transition-all border border-slate-700 cursor-pointer"
-            title={settings.soundEnabled ? 'Mute Sound' : 'Enable Sound'}
-          >
-            {settings.soundEnabled ? <Volume2 className="w-5 h-5 text-amber-400" /> : <VolumeX className="w-5 h-5 text-slate-500" />}
-          </button>
-        </div>
+        <h1 className="font-serif text-4xl sm:text-6xl md:text-7xl font-black uppercase tracking-[0.12em] text-amber-100 drop-shadow-[0_4px_18px_rgba(0,0,0,0.95)]">
+          Golden Citadel
+        </h1>
+        <div className="mt-4 h-px w-28 bg-gradient-to-r from-transparent via-amber-300 to-transparent shadow-[0_0_12px_rgba(251,191,36,0.8)]" />
       </div>
-    </div>
+
+      <div className="absolute inset-x-0 bottom-[13%] flex justify-center px-6">
+        <button
+          onClick={() => {
+            soundManager.playClick();
+            onStartGame();
+          }}
+          className="pointer-events-auto group flex min-w-44 items-center justify-center gap-3 rounded-md border border-amber-200/80 bg-gradient-to-b from-amber-300 via-amber-500 to-amber-700 px-10 py-4 text-sm font-black uppercase tracking-[0.28em] text-slate-950 shadow-[0_0_28px_rgba(245,158,11,0.38)] transition duration-300 hover:scale-105 hover:brightness-110 active:scale-95 sm:min-w-52 sm:py-5 sm:text-base"
+        >
+          <Play className="h-4 w-4 fill-current transition-transform group-hover:translate-x-1" />
+          Play
+        </button>
+      </div>
+
+      <button
+        onClick={toggleSound}
+        className="pointer-events-auto absolute bottom-5 right-5 flex h-11 w-11 items-center justify-center rounded-full border border-amber-200/40 bg-slate-950/45 text-amber-100 shadow-lg backdrop-blur-sm transition hover:border-amber-200 hover:bg-slate-900/70"
+        title={settings.soundEnabled ? 'Mute Sound' : 'Enable Sound'}
+        aria-label={settings.soundEnabled ? 'Mute sound' : 'Enable sound'}
+      >
+        {settings.soundEnabled ? <Volume2 className="h-5 w-5" /> : <VolumeX className="h-5 w-5" />}
+      </button>
+    </main>
   );
 };
