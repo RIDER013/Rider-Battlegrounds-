@@ -3,25 +3,43 @@ using UnityEngine;
 public sealed class ThirdPersonCameraFollow : MonoBehaviour
 {
     [SerializeField] private Transform target;
-    [SerializeField] private Vector3 localOffset = new Vector3(0f, 2.4f, -5.2f);
-    [SerializeField] private float followSmoothTime = 0.12f;
-    [SerializeField] private float lookHeight = 1.45f;
+    [SerializeField] private Vector3 pivotOffset = new Vector3(0f, 1.55f, 0f);
+    [SerializeField] private float distance = 5.4f;
+    [SerializeField] private float sensitivity = 0.16f;
+    [SerializeField] private float minPitch = -25f;
+    [SerializeField] private float maxPitch = 62f;
+    [SerializeField] private float followSmoothTime = 0.10f;
+    [SerializeField] private LayerMask collisionMask = ~0;
 
+    private float yaw;
+    private float pitch = 12f;
     private Vector3 followVelocity;
+    private Vector2 lookInput;
 
     private void LateUpdate()
     {
         if (target == null) return;
+        yaw += lookInput.x * sensitivity;
+        pitch = Mathf.Clamp(pitch - lookInput.y * sensitivity, minPitch, maxPitch);
+        lookInput = Vector2.zero;
 
-        Vector3 desiredPosition = target.TransformPoint(localOffset);
-        transform.position = Vector3.SmoothDamp(
-            transform.position, desiredPosition, ref followVelocity, followSmoothTime);
+        Quaternion rotation = Quaternion.Euler(pitch, yaw, 0f);
+        Vector3 pivot = target.position + pivotOffset;
+        Vector3 desired = pivot - rotation * Vector3.forward * distance;
+        Vector3 ray = desired - pivot;
+        if (Physics.SphereCast(pivot, 0.22f, ray.normalized, out RaycastHit hit,
+            ray.magnitude, collisionMask, QueryTriggerInteraction.Ignore))
+            desired = pivot + ray.normalized * Mathf.Max(0.65f, hit.distance - 0.18f);
 
-        Vector3 lookPoint = target.position + Vector3.up * lookHeight;
-        Vector3 lookDirection = lookPoint - transform.position;
-        if (lookDirection.sqrMagnitude > 0.001f)
-            transform.rotation = Quaternion.LookRotation(lookDirection.normalized, Vector3.up);
+        transform.position = Vector3.SmoothDamp(transform.position, desired, ref followVelocity, followSmoothTime);
+        transform.rotation = rotation;
     }
 
-    public void SetTarget(Transform value) => target = value;
+    public void SetTarget(Transform value)
+    {
+        target = value;
+        if (value != null) yaw = value.eulerAngles.y;
+    }
+
+    public void AddLookInput(Vector2 delta) => lookInput += delta;
 }
