@@ -51,3 +51,15 @@ This validator checks import readiness only. It cannot certify photorealism, ski
 
 ## Locomotion blend alignment
 The player motor now sends a normalized locomotion value that matches the generated 1D blend-tree thresholds: idle at 0, walk at 0.45, and sprint/run at 1.0. This prevents ordinary full-stick walking input from immediately selecting the run clip. The Animator bridge still uses damped parameter updates; the actual feel must be checked with a real imported character and clips in Unity.
+
+
+## Reusable character material palette
+Run **RIDER > Characters > Create Character Material Palette** in the Unity Editor. The editor utility creates or updates six reusable Lit material assets under `Assets/Characters/Materials/`:
+- `RIDER_Skin_Base.mat` — neutral skin starting point.
+- `RIDER_Eyes_Dark.mat` — dark glossy eye material.
+- `RIDER_Hair_Dark.mat` — dark hair starting point.
+- `RIDER_Fabric_Graphite.mat` — low-sheen clothing fabric.
+- `RIDER_Armor_Titanium.mat` — metallic futuristic armor.
+- `RIDER_Armor_EnergyAccent.mat` — emissive sci-fi accent.
+
+The palette is deliberately generated separately from the model. Do not automatically assign materials by renderer order or guessed mesh names: imported character hierarchies vary, and incorrect automatic assignment can put skin materials on clothing or vice versa. Assign the presets to the correct material slots after inspecting the actual model. These are shader/material starting points, not finished photorealistic skin, eye, hair or fabric textures; detailed textures and normal maps still need to come from a properly licensed source or a reviewed art workflow.
