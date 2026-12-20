@@ -275,7 +275,7 @@ public sealed class WorldBootstrap : MonoBehaviour
         }
 
         Material material = new Material(shader);
-        material.color = color;
+        material.color = transparent ? new Color(color.r, color.g, color.b, 0.78f) : color;
         material.enableInstancing = true;
 
         if (material.HasProperty("_Metallic"))
