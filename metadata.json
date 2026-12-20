@@ -1,0 +1,6 @@
+{
+  "name": "Golden Citadel: 3D Battleground Action",
+  "description": "An action-packed 3D battleground game built with Three.js where players attack a massive dark-gold castle across three tactical lanes.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
