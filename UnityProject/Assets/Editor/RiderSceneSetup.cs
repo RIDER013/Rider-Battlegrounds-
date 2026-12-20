@@ -41,6 +41,9 @@ public static class RiderSceneSetup
         SpawnPrototypeBots();
         SpawnEnergyPickups();
 
+        GameObject match = new GameObject("Match_Director");
+        match.AddComponent<MatchDirector>();
+
         GameObject hud = new GameObject("Mobile_Game_HUD");
         hud.AddComponent<MobileGameHUD>();
 
