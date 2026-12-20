@@ -15,6 +15,9 @@ public static class RiderCharacterPrefabBuilder
     [MenuItem("RIDER/Characters/Build Human Visual Prefab")]
     public static void BuildHumanVisualPrefab()
     {
+        EnsureFolder("Assets/Characters");
+        EnsureFolder(OutputFolder);
+
         if (!AssetDatabase.IsValidFolder(SourceFolder))
         {
             Debug.LogError("RIDER character source folder is missing: " + SourceFolder +
@@ -66,6 +69,8 @@ public static class RiderCharacterPrefabBuilder
             return;
         }
 
+        if (AssetDatabase.LoadAssetAtPath<AnimatorController>(ControllerPath) != null)
+            AssetDatabase.DeleteAsset(ControllerPath);
         AnimatorController controller = AnimatorController.CreateAnimatorControllerAtPath(ControllerPath);
         controller.AddParameter("MoveSpeed", AnimatorControllerParameterType.Float);
         controller.AddParameter("Grounded", AnimatorControllerParameterType.Bool);
@@ -160,6 +165,15 @@ public static class RiderCharacterPrefabBuilder
 
         Debug.Log("RIDER human visual prefab created: " + PrefabPath +
             ". Optional animation clips are included when found in the FBX.");
+    }
+
+    private static void EnsureFolder(string folderPath)
+    {
+        if (AssetDatabase.IsValidFolder(folderPath)) return;
+        string parent = System.IO.Path.GetDirectoryName(folderPath).Replace("\\\\", "/");
+        string name = System.IO.Path.GetFileName(folderPath);
+        if (!AssetDatabase.IsValidFolder(parent)) EnsureFolder(parent);
+        AssetDatabase.CreateFolder(parent, name);
     }
 
     private static AnimationClip FindClip(AnimationClip[] clips, params string[] keywords)
