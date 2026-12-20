@@ -57,7 +57,7 @@ public sealed class RiderSkillController : MonoBehaviour
         foreach (Collider hit in hits)
         {
             ArenaBotAI bot = hit.GetComponentInParent<ArenaBotAI>();
-            if (bot != null) bot.DisableFor(2.5f);
+            if (bot != null) bot.ApplyEnergyImpact(35f);
         }
     }
 }
