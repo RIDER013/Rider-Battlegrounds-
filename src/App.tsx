@@ -62,7 +62,7 @@ export default function App() {
   const closeShop = () => { setGameState('playing'); engineRef.current?.resume(); };
 
   const restartGame = () => {
-    setStats({ maxHealth: 100, health: 100, maxShield: 100, shield: 100, damage: 25, fireRate: 4, speed: 10, score: 0, credits: 100, wave: 1, lane: 1 });
+    setStats({ maxHealth: 100, health: 100, maxShield: 100, shield: 100, damage: 25, fireRate: 4, speed: 10, score: 0, credits: 100, wave: 1, lane: 1, specialCharge: 0 });
     palaceHealthRef.current = 1500;
     setPalaceHealth(1500);
     setPalaceMaxHealth(1500);
