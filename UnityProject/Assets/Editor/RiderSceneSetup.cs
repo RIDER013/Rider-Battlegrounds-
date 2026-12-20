@@ -39,6 +39,7 @@ public static class RiderSceneSetup
         cameraObject.transform.position = player.transform.position + new Vector3(0f, 3f, -7f);
 
         SpawnPrototypeBots();
+        SpawnEnergyPickups();
 
         GameObject zone = new GameObject("Battle_Royale_Safe_Zone");
         zone.transform.position = Vector3.zero;
@@ -110,6 +111,32 @@ public static class RiderSceneSetup
             glow.SetColor("_EmissionColor", new Color(1f, 0.015f, 0.035f) * 2.5f);
             renderer.sharedMaterial = glow;
             Object.DestroyImmediate(eye.GetComponent<Collider>());
+        }
+    }
+
+    private static void SpawnEnergyPickups()
+    {
+        Vector3[] positions =
+        {
+            new Vector3(18f, 39f, 18f), new Vector3(-42f, 39f, 30f),
+            new Vector3(62f, 39f, -48f), new Vector3(-92f, 39f, 82f),
+            new Vector3(135f, 39f, -80f), new Vector3(-245f, 39f, -160f)
+        };
+
+        for (int i = 0; i < positions.Length; i++)
+        {
+            GameObject shard = GameObject.CreatePrimitive(PrimitiveType.Octahedron);
+            shard.name = "Energy_Shard_" + (i + 1);
+            shard.transform.position = positions[i];
+            shard.transform.localScale = Vector3.one * 1.15f;
+            SphereCollider trigger = shard.AddComponent<SphereCollider>();
+            trigger.isTrigger = true;
+            shard.AddComponent<EnergyPickup>();
+            Material glow = new Material(Shader.Find("Standard"));
+            glow.color = new Color(0.12f, 0.85f, 1f);
+            glow.EnableKeyword("_EMISSION");
+            glow.SetColor("_EmissionColor", new Color(0.05f, 0.7f, 1f) * 2.2f);
+            shard.GetComponent<Renderer>().sharedMaterial = glow;
         }
     }
 }
