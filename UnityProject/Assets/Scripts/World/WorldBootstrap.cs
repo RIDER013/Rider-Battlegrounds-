@@ -173,25 +173,71 @@ public sealed class WorldBootstrap : MonoBehaviour
             new Vector3(125f, 0f, 145f), new Vector3(245f, 0f, 205f)
         };
 
+        Material glass = CreateMaterial(new Color(0.035f, 0.085f, 0.13f), 0.12f);
+        Material windowGlow = CreateMaterial(new Color(0.10f, 0.62f, 0.88f), 1.15f);
+        Material trim = CreateMaterial(new Color(0.22f, 0.31f, 0.39f), 0.05f);
+        Material warmWindows = CreateMaterial(new Color(0.95f, 0.48f, 0.18f), 0.75f);
+
         for (int i = 0; i < sites.Length; i++)
         {
             Vector3 p = sites[i];
             p.y = HeightAt(p.x, p.z);
-            float h = 28f + (i % 4) * 15f;
-            float w = 16f + (i % 3) * 5f;
+            float h = 34f + (i % 4) * 14f;
+            float w = 18f + (i % 3) * 5f;
+
             GameObject tower = GameObject.CreatePrimitive(PrimitiveType.Cube);
             tower.name = "Neo_City_Tower_" + (i + 1);
             tower.transform.SetParent(transform, false);
             tower.transform.position = p + Vector3.up * h * 0.5f;
             tower.transform.localScale = new Vector3(w, h, w);
-            tower.GetComponent<MeshRenderer>().sharedMaterial = CreateMaterial(cityColor, 0f);
+            tower.GetComponent<MeshRenderer>().sharedMaterial = glass;
+
+            GameObject podium = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            podium.name = "Tower_Architectural_Podium";
+            podium.transform.SetParent(tower.transform, false);
+            podium.transform.localPosition = new Vector3(0f, -0.43f, 0f);
+            podium.transform.localScale = new Vector3(1.42f, 0.16f, 1.42f);
+            podium.GetComponent<MeshRenderer>().sharedMaterial = trim;
+
+            // Repeated illuminated facade panels give each tower a readable
+            // architectural scale while keeping the procedural scene lightweight.
+            for (int floor = 0; floor < 5; floor++)
+            {
+                float y = -0.34f + floor * 0.16f;
+                for (int side = 0; side < 4; side++)
+                {
+                    GameObject band = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    band.name = "Facade_Window_Band";
+                    band.transform.SetParent(tower.transform, false);
+                    band.transform.localRotation = Quaternion.Euler(0f, side * 90f, 0f);
+                    band.transform.localPosition = new Vector3(0f, y, 0.501f);
+                    band.transform.localScale = new Vector3(0.78f, 0.035f, 0.012f);
+                    band.GetComponent<MeshRenderer>().sharedMaterial =
+                        ((floor + i) % 4 == 0) ? warmWindows : windowGlow;
+                    Destroy(band.GetComponent<Collider>());
+                }
+            }
+
+            for (int fin = 0; fin < 4; fin++)
+            {
+                GameObject verticalFin = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                verticalFin.name = "Tower_Exterior_Vertical_Fin";
+                verticalFin.transform.SetParent(tower.transform, false);
+                float angle = fin * 90f;
+                verticalFin.transform.localRotation = Quaternion.Euler(0f, angle, 0f);
+                verticalFin.transform.localPosition = new Vector3(w * 0.43f, 0f, w * 0.43f);
+                verticalFin.transform.localScale = new Vector3(0.16f, 1.04f, 0.16f);
+                verticalFin.GetComponent<MeshRenderer>().sharedMaterial = trim;
+                Destroy(verticalFin.GetComponent<Collider>());
+            }
 
             GameObject crown = GameObject.CreatePrimitive(PrimitiveType.Cube);
             crown.name = "Tower_Roof_Emitter";
             crown.transform.SetParent(tower.transform, false);
             crown.transform.localPosition = new Vector3(0f, 0.53f, 0f);
             crown.transform.localScale = new Vector3(0.7f, 0.12f, 0.7f);
-            crown.GetComponent<MeshRenderer>().sharedMaterial = CreateMaterial(new Color(0.12f, 0.68f, 0.95f), 2.2f);
+            crown.GetComponent<MeshRenderer>().sharedMaterial = windowGlow;
+            Destroy(crown.GetComponent<Collider>());
         }
     }
 
