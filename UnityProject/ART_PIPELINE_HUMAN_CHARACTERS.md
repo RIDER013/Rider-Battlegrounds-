@@ -47,3 +47,7 @@ Before generating the visual prefab, run **RIDER > Characters > Validate Human C
 - Embedded materials and referenced texture dependencies.
 
 This validator checks import readiness only. It cannot certify photorealism, skin/hair quality, animation correctness, URP shader appearance or device performance. Those require visual review in Unity and testing on Android.
+
+
+## Locomotion blend alignment
+The player motor now sends a normalized locomotion value that matches the generated 1D blend-tree thresholds: idle at 0, walk at 0.45, and sprint/run at 1.0. This prevents ordinary full-stick walking input from immediately selecting the run clip. The Animator bridge still uses damped parameter updates; the actual feel must be checked with a real imported character and clips in Unity.
