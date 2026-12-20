@@ -101,6 +101,7 @@ public static class RiderSceneSetup
         sun.AddComponent<RiderDayNightCycle>();
         world.AddComponent<RiderDynamicWeather>();
         world.AddComponent<RiderSkyTraffic>();
+        world.AddComponent<RiderHolographicBillboards>();
 
         GameObject postFx = new GameObject("RIDER_Global_Post_Processing");
         Volume volume = postFx.AddComponent<Volume>();
