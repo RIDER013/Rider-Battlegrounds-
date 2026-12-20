@@ -140,7 +140,8 @@ public sealed class RiderCharacterMaterialAssignmentWindow : EditorWindow
             Debug.Log("RIDER assigned " + applied + " material slot(s) in " + path);
             EditorUtility.DisplayDialog("RIDER Materials",
                 "Applied " + applied + " material assignment(s). Inspect the prefab in Scene/Prefab view before use.", "OK");
-            Scan();
+            slots.Clear();
+            scanned = false;
         }
         finally
         {
