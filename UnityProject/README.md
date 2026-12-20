@@ -15,6 +15,7 @@ This Unity project is developed separately from the existing React + Three.js pr
 - Ambient sky traffic: a configurable set of lightweight futuristic aircraft follows wide elliptical routes above the city, with subtle altitude drift and banking. Vehicles are visual ambience only, use no colliders, and are not player-drivable or gameplay opponents.
 - Holographic city signage: configurable floating wayfinding panels with emissive frames, readable district labels, subtle light pulsing and camera-facing orientation. Signs are ambient visuals only and currently use built-in TextMesh labels rather than localized or interactive UI.
 - Animated city energy displays: lightweight power kiosks with rotating emissive rings, pulsing floating cores and status labels. These are decorative city props only; they are not interactive gameplay systems and do not change player energy.
+- Futuristic landing infrastructure: configurable rooftop/ground landing pads with deck markings, perimeter approach lights, pulsing beacons and parked autonomous shuttle props. These are decorative set pieces only; vehicle boarding, take-off and player transport are not implemented.
 - Early player movement, touch-input bridge and shrinking safe-zone prototype.
 
 ## Open the project
@@ -29,7 +30,7 @@ This Unity project is developed separately from the existing React + Three.js pr
 - Player: capsule placeholder with third-person movement; not final character art or animation.
 - Safe zone: shrinking ring prototype; damage, match flow and multiplayer are not implemented yet.
 - Android APK: not built or verified.
-- Weather, day/night, ambient sky traffic, holographic signage and city energy displays: code foundations committed; Unity compile, visual behaviour, prop placement, text readability and mobile performance remain unverified.
+- Weather, day/night, ambient sky traffic, holographic signage, city energy displays and landing infrastructure: code foundations committed; Unity compile, visual behaviour, prop placement, text readability and mobile performance remain unverified.
 
 ## Art and asset policy
 Final character, environment, animation, audio and VFX assets will be selected from suitable sources only after their license, attribution requirements, file size and Android performance suitability are checked. The project will not claim third-party assets are editable or redistributable unless their license allows it.
