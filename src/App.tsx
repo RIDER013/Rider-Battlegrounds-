@@ -10,11 +10,11 @@ export default function App() {
   const containerRef = useRef<HTMLDivElement>(null);
   const engineRef = useRef<GameEngine | null>(null);
   const gameStartedAtRef = useRef<number | null>(null);
-  const palaceHealthRef = useRef<number>(1000);
+  const palaceHealthRef = useRef<number>(1500);
   const [gameState, setGameState] = useState<GameState>('menu');
   const [settings, setSettings] = useState<GameSettings>({ soundEnabled: true, graphicsQuality: 'high' });
   const [stats, setStats] = useState<PlayerStats>({ maxHealth: 100, health: 100, maxShield: 100, shield: 100, damage: 25, fireRate: 4, speed: 10, score: 0, credits: 100, wave: 1, lane: 1 });
-  const [palaceHealth, setPalaceHealth] = useState<number>(1000);
+  const [palaceHealth, setPalaceHealth] = useState<number>(1500);
   const [palaceMaxHealth, setPalaceMaxHealth] = useState<number>(1000);
   const [finalPalaceHp, setFinalPalaceHp] = useState<number>(1000);
   const [elapsedSeconds, setElapsedSeconds] = useState<number>(0);
@@ -60,10 +60,10 @@ export default function App() {
 
   const restartGame = () => {
     setStats({ maxHealth: 100, health: 100, maxShield: 100, shield: 100, damage: 25, fireRate: 4, speed: 10, score: 0, credits: 100, wave: 1, lane: 1 });
-    palaceHealthRef.current = 1000;
-    setPalaceHealth(1000);
-    setPalaceMaxHealth(1000);
-    setFinalPalaceHp(1000);
+    palaceHealthRef.current = 1500;
+    setPalaceHealth(1500);
+    setPalaceMaxHealth(1500);
+    setFinalPalaceHp(1500);
     setElapsedSeconds(0);
     gameStartedAtRef.current = null;
     setGameState('menu');
