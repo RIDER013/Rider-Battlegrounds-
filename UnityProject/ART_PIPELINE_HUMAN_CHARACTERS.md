@@ -63,3 +63,11 @@ Run **RIDER > Characters > Create Character Material Palette** in the Unity Edit
 - `RIDER_Armor_EnergyAccent.mat` — emissive sci-fi accent.
 
 The palette is deliberately generated separately from the model. Do not automatically assign materials by renderer order or guessed mesh names: imported character hierarchies vary, and incorrect automatic assignment can put skin materials on clothing or vice versa. Assign the presets to the correct material slots after inspecting the actual model. These are shader/material starting points, not finished photorealistic skin, eye, hair or fabric textures; detailed textures and normal maps still need to come from a properly licensed source or a reviewed art workflow.
+
+
+## Character LOD setup for mobile
+To configure a real character prefab with authored lower-detail meshes, create child groups named `LOD0` (highest detail), `LOD1` (medium detail), and optionally `LOD2` (lowest detail). Each group must contain its own Renderer components and appropriate reduced-detail mesh assets. Then select the prefab in the Project window and run **RIDER > Characters > Configure Character LODs**. If no prefab is selected, the tool checks `Assets/Characters/Player/RIDER_HumanVisual.prefab`.
+
+The editor utility configures a Unity `LODGroup` with screen-relative transition thresholds of 60%, 25%, and optionally 8%, with cross-fading enabled. It does not generate simplified meshes, alter source FBX geometry, or assign LODs automatically because safe reduction depends on the character's topology, silhouette, materials, rig and animation. Keep skinned mesh renderers and their bones valid in every level. Verify transitions and visual quality in the Unity Editor, then profile CPU/GPU and memory on the target Android device before choosing final thresholds.
+
+Current limitation: no real human FBX or authored LOD mesh variants are included in the repository, so this tool cannot yet configure or demonstrate a real character LOD setup.
