@@ -12,6 +12,7 @@ This Unity project is developed separately from the existing React + Three.js pr
 - URP material compatibility pass: bot energy cores and collectible energy shards use a shared URP/Lit-first emissive material setup with a built-in shader fallback. In-Unity shader compilation and visual checks are still required.
 - Dynamic day/night cycle: a 12-minute configurable cycle rotates the directional sun and blends ambient sky/equator/ground colors, fog, reflection intensity and procedural skybox tint/exposure. Visual timing and lighting still need Unity runtime verification.
 - Dynamic weather foundation: Clear, Cloudy and Rain states with smooth atmospheric fog blending and a camera-following local rain particle field. Weather can be changed at runtime through the RiderDynamicWeather.SetWeather API. The current weather system is visual only and does not alter gameplay physics or wet-surface materials.
+- Ambient sky traffic: a configurable set of lightweight futuristic aircraft follows wide elliptical routes above the city, with subtle altitude drift and banking. Vehicles are visual ambience only, use no colliders, and are not player-drivable or gameplay opponents.
 - Early player movement, touch-input bridge and shrinking safe-zone prototype.
 
 ## Open the project
@@ -26,7 +27,7 @@ This Unity project is developed separately from the existing React + Three.js pr
 - Player: capsule placeholder with third-person movement; not final character art or animation.
 - Safe zone: shrinking ring prototype; damage, match flow and multiplayer are not implemented yet.
 - Android APK: not built or verified.
-- Weather and day/night: code foundation committed; Unity compile, visual behaviour and mobile performance remain unverified.
+- Weather, day/night and ambient sky traffic: code foundations committed; Unity compile, visual behaviour, route visibility and mobile performance remain unverified.
 
 ## Art and asset policy
 Final character, environment, animation, audio and VFX assets will be selected from suitable sources only after their license, attribution requirements, file size and Android performance suitability are checked. The project will not claim third-party assets are editable or redistributable unless their license allows it.
