@@ -18,6 +18,15 @@ public sealed class WorldDistanceVisibility : MonoBehaviour
     private bool currentlyVisible = true;
     private float nextCheckTime;
 
+    public void Configure(float distance, float visibilityHysteresis)
+    {
+        visibleDistance = Mathf.Max(10f, distance);
+        hysteresis = Mathf.Max(0f, visibilityHysteresis);
+        CacheRenderers();
+        currentlyVisible = true;
+        nextCheckTime = 0f;
+    }
+
     private void Awake()
     {
         CacheRenderers();
