@@ -87,8 +87,26 @@ public sealed class WorldBootstrap : MonoBehaviour
         MeshFilter filter = terrain.AddComponent<MeshFilter>();
         filter.sharedMesh = mesh;
         MeshRenderer renderer = terrain.AddComponent<MeshRenderer>();
-        renderer.sharedMaterial = CreateMaterial(Color.white, 0f);
+        renderer.sharedMaterial = CreateTerrainMaterial();
         terrain.AddComponent<MeshCollider>().sharedMesh = mesh;
+    }
+
+    private Material CreateTerrainMaterial()
+    {
+        Shader terrainShader = Shader.Find("RIDER/WorldTerrain");
+        if (terrainShader != null)
+        {
+            Material material = new Material(terrainShader);
+            material.SetColor("_BaseColor", Color.white);
+            material.SetFloat("_Metallic", 0.04f);
+            material.SetFloat("_Smoothness", 0.32f);
+            material.enableInstancing = true;
+            generatedMaterials.Add(material);
+            return material;
+        }
+
+        Debug.LogWarning("RIDER/WorldTerrain shader not found; using the URP/Lit fallback. Vertex-color terrain blending will be unavailable.");
+        return CreateMaterial(Color.white, 0f);
     }
 
     private void BuildRiver()
