@@ -3,6 +3,8 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 
 public static class RiderSceneSetup
 {
@@ -33,6 +35,11 @@ public static class RiderSceneSetup
         camera.fieldOfView = 68f;
         camera.nearClipPlane = 0.1f;
         camera.farClipPlane = 1400f;
+        camera.allowHDR = true;
+        camera.allowMSAA = true;
+        UniversalAdditionalCameraData cameraData = cameraObject.AddComponent<UniversalAdditionalCameraData>();
+        cameraData.renderPostProcessing = true;
+        cameraData.antialiasing = AntialiasingMode.FXAA;
         cameraObject.AddComponent<AudioListener>();
         ThirdPersonCameraFollow follow = cameraObject.AddComponent<ThirdPersonCameraFollow>();
         follow.SetTarget(player.transform);
@@ -60,16 +67,56 @@ public static class RiderSceneSetup
         GameObject sun = new GameObject("Golden_Key_Light");
         Light light = sun.AddComponent<Light>();
         light.type = LightType.Directional;
-        light.intensity = 1.35f;
-        light.color = new Color(1f, 0.82f, 0.62f);
+        light.intensity = 1.45f;
+        light.color = new Color(1f, 0.86f, 0.72f);
+        light.shadows = LightShadows.Soft;
+        light.shadowStrength = 0.82f;
+        light.shadowResolution = UnityEngine.Rendering.LightShadowResolution.High;
+        light.shadowBias = 0.045f;
+        light.shadowNormalBias = 0.35f;
         sun.transform.rotation = Quaternion.Euler(38f, -32f, 0f);
 
-        RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
-        RenderSettings.ambientLight = new Color(0.20f, 0.28f, 0.39f);
+        // A procedural sky and gradient ambient light establish a coherent
+        // outdoor lighting baseline without requiring external skybox assets.
+        Shader skyShader = Shader.Find("Skybox/Procedural");
+        if (skyShader != null)
+        {
+            Material sky = new Material(skyShader);
+            sky.SetFloat("_SunSize", 0.035f);
+            sky.SetFloat("_AtmosphereThickness", 1.15f);
+            sky.SetColor("_SkyTint", new Color(0.42f, 0.57f, 0.72f));
+            sky.SetColor("_GroundColor", new Color(0.16f, 0.19f, 0.22f));
+            RenderSettings.skybox = sky;
+        }
+
+        RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
+        RenderSettings.ambientSkyColor = new Color(0.34f, 0.46f, 0.62f);
+        RenderSettings.ambientEquatorColor = new Color(0.19f, 0.25f, 0.31f);
+        RenderSettings.ambientGroundColor = new Color(0.075f, 0.09f, 0.11f);
+        RenderSettings.reflectionIntensity = 0.72f;
         RenderSettings.fog = true;
-        RenderSettings.fogColor = new Color(0.20f, 0.27f, 0.35f);
-        RenderSettings.fogMode = FogMode.Exponential;
-        RenderSettings.fogDensity = 0.0009f;
+        RenderSettings.fogColor = new Color(0.30f, 0.39f, 0.49f);
+        RenderSettings.fogMode = FogMode.ExponentialSquared;
+        RenderSettings.fogDensity = 0.00048f;
+
+        GameObject postFx = new GameObject("RIDER_Global_Post_Processing");
+        Volume volume = postFx.AddComponent<Volume>();
+        volume.isGlobal = true;
+        VolumeProfile profile = ScriptableObject.CreateInstance<VolumeProfile>();
+        Bloom bloom = profile.Add<Bloom>(true);
+        bloom.threshold.Override(1.15f);
+        bloom.intensity.Override(0.28f);
+        bloom.scatter.Override(0.68f);
+        ColorAdjustments color = profile.Add<ColorAdjustments>(true);
+        color.postExposure.Override(0.15f);
+        color.contrast.Override(12f);
+        color.saturation.Override(6f);
+        Tonemapping tonemapping = profile.Add<Tonemapping>(true);
+        tonemapping.mode.Override(TonemappingMode.ACES);
+        Vignette vignette = profile.Add<Vignette>(true);
+        vignette.intensity.Override(0.16f);
+        vignette.smoothness.Override(0.72f);
+        volume.sharedProfile = profile;
 
         if (!AssetDatabase.IsValidFolder("Assets/Scenes"))
             AssetDatabase.CreateFolder("Assets", "Scenes");
