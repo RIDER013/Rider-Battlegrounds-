@@ -258,21 +258,52 @@ public sealed class WorldBootstrap : MonoBehaviour
         ribbon.transform.SetParent(transform, false);
         ribbon.AddComponent<MeshFilter>().sharedMesh = mesh;
         MeshRenderer renderer = ribbon.AddComponent<MeshRenderer>();
-        renderer.sharedMaterial = CreateMaterial(tint, transparent ? 1.0f : 0f);
+        renderer.sharedMaterial = CreateMaterial(tint, transparent ? 0.18f : 0f, transparent);
         renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
     }
 
-    private Material CreateMaterial(Color color, float emission)
+    private Material CreateMaterial(Color color, float emission, bool transparent = false)
     {
-        Shader shader = Shader.Find("Standard");
+        // Prefer URP/Lit so generated world materials render correctly in the
+        // project's Universal Render Pipeline; keep a built-in fallback for editor previews.
+        Shader shader = Shader.Find("Universal Render Pipeline/Lit");
+        if (shader == null) shader = Shader.Find("Standard");
+        if (shader == null)
+        {
+            Debug.LogError("RIDER could not find a compatible material shader.");
+            return null;
+        }
+
         Material material = new Material(shader);
         material.color = color;
+        material.enableInstancing = true;
+
+        if (material.HasProperty("_Metallic"))
+            material.SetFloat("_Metallic", transparent ? 0.08f : 0.22f);
+        if (material.HasProperty("_Smoothness"))
+            material.SetFloat("_Smoothness", transparent ? 0.92f : 0.62f);
+
+        if (transparent)
+        {
+            // URP transparent surface settings for the river ribbon.
+            if (material.HasProperty("_Surface")) material.SetFloat("_Surface", 1f);
+            if (material.HasProperty("_Blend")) material.SetFloat("_Blend", 0f);
+            if (material.HasProperty("_SrcBlend")) material.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            if (material.HasProperty("_DstBlend")) material.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            if (material.HasProperty("_ZWrite")) material.SetFloat("_ZWrite", 0f);
+            material.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+            material.SetOverrideTag("RenderType", "Transparent");
+            material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            material.DisableKeyword("_SURFACE_TYPE_OPAQUE");
+        }
+
         if (emission > 0f)
         {
             material.EnableKeyword("_EMISSION");
-            material.SetColor("_EmissionColor", color * emission);
+            if (material.HasProperty("_EmissionColor"))
+                material.SetColor("_EmissionColor", color * emission);
         }
-        material.enableInstancing = true;
+
         generatedMaterials.Add(material);
         return material;
     }
