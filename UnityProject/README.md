@@ -4,7 +4,9 @@ This Unity project is developed separately from the existing React + Three.js pr
 
 ## Target design
 - Futuristic open-world battle royale with a third-person camera.
-- A 900-metre procedural terrain foundation with a river, exploration road, perimeter cliffs, forest clusters, a futuristic city district, ancient ruins and an abandoned research outpost.\n- A custom URP terrain shader that displays the generated vertex-color elevation blend with main-light shading, fog and shadow support.\n- Distance-based renderer visibility for static forest, cliff, city, ruin and lab groups, using periodic checks and hysteresis to reduce distant prop rendering.
+- A 900-metre procedural terrain foundation with a river, exploration road, perimeter cliffs, forest clusters, a futuristic city district, ancient ruins and an abandoned research outpost.
+- A custom URP terrain shader that displays the generated vertex-color elevation blend with main-light shading, fog and shadow support.
+- Distance-based renderer visibility for static forest, cliff, city, ruin and lab groups, using periodic checks and hysteresis to reduce distant prop rendering.
 - Early player movement, touch-input bridge and shrinking safe-zone prototype.
 
 ## Open the project
