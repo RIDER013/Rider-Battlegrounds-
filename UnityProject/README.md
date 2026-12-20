@@ -45,3 +45,8 @@ This Unity project is developed separately from the existing React + Three.js pr
 
 ## Art and asset policy
 Final character, environment, animation, audio and VFX assets will be selected from suitable sources only after their license, attribution requirements, file size and Android performance suitability are checked. The project will not claim third-party assets are editable or redistributable unless their license allows it.
+
+
+## Human character pipeline update
+- Added an Editor validation command: **RIDER → Characters → Validate Human Character Source**. It checks source FBX discovery, Humanoid Avatar validity, animation clip availability, embedded materials and texture dependencies before prefab generation.
+- The actual realistic human FBX, final skin/hair/clothing materials and animation set are still not included. The capsule remains a temporary fallback until a licensed model is supplied/imported and visually tested. No photorealistic character or Android rendering result is claimed.
