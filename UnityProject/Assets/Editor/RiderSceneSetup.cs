@@ -125,10 +125,12 @@ public static class RiderSceneSetup
 
         for (int i = 0; i < positions.Length; i++)
         {
-            GameObject shard = GameObject.CreatePrimitive(PrimitiveType.Octahedron);
+            GameObject shard = GameObject.CreatePrimitive(PrimitiveType.Cube);
             shard.name = "Energy_Shard_" + (i + 1);
             shard.transform.position = positions[i];
-            shard.transform.localScale = Vector3.one * 1.15f;
+            shard.transform.localScale = Vector3.one * 0.85f;
+            shard.transform.rotation = Quaternion.Euler(45f, 45f, 45f);
+            Object.DestroyImmediate(shard.GetComponent<BoxCollider>());
             SphereCollider trigger = shard.AddComponent<SphereCollider>();
             trigger.isTrigger = true;
             shard.AddComponent<EnergyPickup>();
