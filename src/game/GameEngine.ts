@@ -41,8 +41,11 @@ export class GameEngine {
     speed: number;
     health: number;
     maxHealth: number;
-    type: 'drone' | 'mech' | 'turret';
+    type: 'scout' | 'golem' | 'raider';
     shootTimer: number;
+    laneSwitchTimer: number;
+    phase: number;
+    baseX: number;
   }> = [];
 
   private projectiles: Array<{
@@ -67,6 +70,11 @@ export class GameEngine {
   private isSoftwareGl: boolean = false;
   private turrets: Array<{ mesh: THREE.Group; shootTimer: number; lane: number }> = [];
   private torchLights: THREE.PointLight[] = [];
+  private cameraShake = 0;
+  private energyOrbs: Array<{ mesh: THREE.Mesh; lane: number; z: number; phase: number }> = [];
+  private specialCharge = 0;
+  private hazardTimer = 7;
+  private activeHazard: { lane: number; timer: number; warning: THREE.Mesh; beam: THREE.Mesh } | null = null;
 
   constructor(container: HTMLDivElement, initialStats: PlayerStats, callbacks: GameCallbacks) {
     this.container = container;
@@ -129,10 +137,10 @@ export class GameEngine {
     pmremGenerator.dispose();
 
     // Stormy dark lighting
-    const ambientLight = new THREE.HemisphereLight(0x2d2d42, 0x0c0c14, 1.3);
+    const ambientLight = new THREE.HemisphereLight(0x526b9a, 0x20150d, 1.65);
     this.scene.add(ambientLight);
 
-    const dirLight = new THREE.DirectionalLight(0xfff0e6, 2.8);
+    const dirLight = new THREE.DirectionalLight(0xffd27a, 3.4);
     dirLight.position.set(25, 65, 25);
     dirLight.castShadow = !this.isSoftwareGl;
     dirLight.shadow.mapSize.width = 2048;
@@ -147,7 +155,7 @@ export class GameEngine {
     this.scene.add(dirLight);
 
     // Volumetric spotlight behind palace
-    const spotLight = new THREE.SpotLight(0xd4af37, 12, 220, Math.PI / 3, 0.4, 1);
+    const spotLight = new THREE.SpotLight(0xffd36a, 22, 240, Math.PI / 2.8, 0.55, 1);
     spotLight.position.set(0, 45, -130);
     spotLight.target.position.set(0, 0, -45);
     this.scene.add(spotLight);
@@ -206,6 +214,54 @@ export class GameEngine {
       }
     });
     for (let i = 0; i < 28; i++) this.createDebrisAndBarricades(i % 2 ? -25 : 25, -145 + i * 7.5);
+
+    // Jagged cliff walls frame the battlefield and create a sense of scale.
+    const cliffMat = new THREE.MeshStandardMaterial({ color: 0x101827, roughness: 1, metalness: .08 });
+    for (const side of [-1, 1]) {
+      for (let i = 0; i < 9; i++) {
+        const height = 24 + Math.random() * 30;
+        const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(1, 1), cliffMat);
+        rock.scale.set(7 + Math.random() * 5, height, 12 + Math.random() * 8);
+        rock.position.set(side * (34 + Math.random() * 8), height * .78, -142 + i * 23);
+        rock.rotation.set(Math.random() * .2, Math.random() * .4, (Math.random() - .5) * .12);
+        rock.castShadow = true; this.scene.add(rock);
+      }
+    }
+
+    // Broken ancient arches along the outer edges.
+    const ruinMat = new THREE.MeshStandardMaterial({ color: 0x34313a, roughness: .95, metalness: .12 });
+    for (const z of [-104, -52, 4]) {
+      for (const side of [-1, 1]) {
+        const x = side * 27;
+        const pillar = new THREE.Mesh(new THREE.BoxGeometry(2.8, 13, 3.2), ruinMat);
+        pillar.position.set(x, 6.5, z); this.scene.add(pillar);
+        const brokenTop = new THREE.Mesh(new THREE.BoxGeometry(13, 2.8, 3.2), ruinMat);
+        brokenTop.position.set(x - side * 5.2, 14, z);
+        brokenTop.rotation.z = side * -.12; this.scene.add(brokenTop);
+      }
+    }
+
+    // Braziers and fire pits add warm pools of light beside the lanes.
+    for (const x of [-27, 27, -17, 17]) {
+      for (const z of [-116, -42, 30]) {
+        const pit = new THREE.Group();
+        const bowl = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.9, 1.1, 8), new THREE.MeshStandardMaterial({ color: 0x29252a, metalness: .72, roughness: .42 }));
+        bowl.position.y = .7; pit.add(bowl);
+        const flame = new THREE.Mesh(new THREE.ConeGeometry(.85, 3.2, 7), new THREE.MeshBasicMaterial({ color: 0xff9a28 }));
+        flame.position.y = 2.8; pit.add(flame);
+        const glow = new THREE.PointLight(0xff8a25, 3.5, 20); glow.position.y = 3; pit.add(glow);
+        pit.position.set(x, 0, z); this.scene.add(pit);
+        this.torchLights.push(glow);
+      }
+    }
+
+    // Slow drifting embers/ash, kept lightweight for mobile GPUs.
+    for (let i = 0; i < 90; i++) {
+      const ember = new THREE.Mesh(new THREE.SphereGeometry(.09 + Math.random() * .1, 5, 5), new THREE.MeshBasicMaterial({ color: Math.random() > .25 ? 0xff9a32 : 0x9ba8bd, transparent: true, opacity: .65 }));
+      ember.position.set((Math.random() - .5) * 62, 1 + Math.random() * 24, -145 + Math.random() * 190);
+      this.scene.add(ember);
+      this.particles.push({ mesh: ember, velocity: new THREE.Vector3((Math.random() - .5) * .8, .6 + Math.random() * 1.1, (Math.random() - .5) * .5), life: 0, maxLife: 8 + Math.random() * 10 });
+    }
   }
 
   private createDebrisAndBarricades(x: number, z: number) {
@@ -414,10 +470,14 @@ export class GameEngine {
 
   public triggerSpecialAbility(abilityType: 'laser' | 'shield' | 'emp') {
     if (abilityType === 'shield') {
+      if (this.specialCharge < 25) return;
+      this.specialCharge -= 25;
       this.playerStats.shield = this.playerStats.maxShield;
       soundManager.playPowerup();
       this.createExplosion(this.playerGroup.position, 0x3b82f6, 25);
     } else if (abilityType === 'laser') {
+      if (this.specialCharge < 100) return;
+      this.specialCharge = 0;
       this.enemies.forEach((en) => {
         if (en.lane === this.currentLaneIndex) {
           en.health = 0;
@@ -427,6 +487,8 @@ export class GameEngine {
       });
       soundManager.playExplosion();
     } else if (abilityType === 'emp') {
+      if (this.specialCharge < 50) return;
+      this.specialCharge -= 50;
       this.palaceHealth = Math.max(0, this.palaceHealth - 350);
       this.enemies.forEach((en) => {
         en.health -= 70;
@@ -483,6 +545,14 @@ export class GameEngine {
     this.playerX = THREE.MathUtils.damp(this.playerX, this.targetPlayerX, 18, delta);
     this.playerGroup.position.x = this.playerX;
     this.playerGroup.position.y = Math.sin(performance.now() * 0.004) * 0.25;
+    if (this.cameraShake > 0) {
+      this.cameraShake = Math.max(0, this.cameraShake - delta * 1.8);
+      this.camera.position.x = (Math.random() - .5) * this.cameraShake * 2;
+      this.camera.position.y = 48 + (Math.random() - .5) * this.cameraShake * 2;
+    } else {
+      this.camera.position.x = 0;
+      this.camera.position.y = 48;
+    }
 
     this.waveTimer += delta;
     if (this.waveTimer > 1.6 && this.enemiesSpawnedInWave < this.totalEnemiesInWave) {
@@ -502,6 +572,34 @@ export class GameEngine {
     }
 
     this.torchLights.forEach((light, index) => { light.intensity = 4.2 + Math.sin(performance.now() * .009 + index * 2.1) * 1.1 + Math.random() * .45; });
+
+    // Telegraph a lane hazard before the palace turret fires its energy beam.
+    this.hazardTimer -= delta;
+    if (!this.activeHazard && this.hazardTimer <= 0) {
+      const lane = Math.floor(Math.random() * 3);
+      const warning = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 118), new THREE.MeshBasicMaterial({ color: 0xff172f, transparent: true, opacity: .38, depthWrite: false }));
+      warning.rotation.x = -Math.PI / 2; warning.position.set(this.lanePositions[lane], .16, -30); this.scene.add(warning);
+      const beam = new THREE.Mesh(new THREE.BoxGeometry(7.2, 1.8, 118), new THREE.MeshBasicMaterial({ color: 0xff9b24, transparent: true, opacity: .82, blending: THREE.AdditiveBlending }));
+      beam.position.set(this.lanePositions[lane], 7, -30); beam.visible = false; this.scene.add(beam);
+      this.activeHazard = { lane, timer: 2.1, warning, beam };
+    }
+    if (this.activeHazard) {
+      const hazard = this.activeHazard;
+      hazard.timer -= delta;
+      hazard.warning.material && ((hazard.warning.material as THREE.MeshBasicMaterial).opacity = .25 + Math.abs(Math.sin(performance.now() * .012)) * .5);
+      if (hazard.timer <= 0) {
+        hazard.warning.visible = false; hazard.beam.visible = true;
+        if (this.currentLaneIndex === hazard.lane) {
+          if (this.playerStats.shield > 0) this.playerStats.shield = Math.max(0, this.playerStats.shield - 35);
+          else this.playerStats.health = Math.max(0, this.playerStats.health - 35);
+          this.cameraShake = Math.max(this.cameraShake, .4);
+          this.createExplosion(this.playerGroup.position, 0xffa52d, 28);
+          this.callbacks.onUpdateStats({ ...this.playerStats });
+        }
+        this.scene.remove(hazard.warning); this.scene.remove(hazard.beam);
+        this.activeHazard = null; this.hazardTimer = 9 + Math.random() * 5;
+      }
+    }
 
     this.turrets.forEach((t) => {
       t.shootTimer += delta;
@@ -541,6 +639,8 @@ export class GameEngine {
             en.health -= p.damage;
             hitEnemy = true;
             this.createExplosion(en.mesh.position, 0x06b6d4, 12);
+            this.spawnDamageNumber(en.mesh.position, p.damage);
+            this.cameraShake = Math.max(this.cameraShake, .08);
             soundManager.playHit();
 
             if (en.health <= 0) {
@@ -549,6 +649,10 @@ export class GameEngine {
               this.enemies.splice(j, 1);
               this.playerStats.score += 70;
               this.playerStats.credits += 30;
+              this.specialCharge = Math.min(100, this.specialCharge + 18);
+              this.spawnEnergyOrb(en.lane, en.z);
+              this.cameraShake = Math.max(this.cameraShake, .22);
+              this.spawnDamageNumber(en.mesh.position, p.damage);
             }
             break;
           }
@@ -567,6 +671,7 @@ export class GameEngine {
             this.playerStats.shield = Math.max(0, this.playerStats.shield - 25);
           } else {
             this.playerStats.health = Math.max(0, this.playerStats.health - 25);
+            this.cameraShake = Math.max(this.cameraShake, .28);
           }
           this.createExplosion(this.playerGroup.position, 0xff0000, 20);
           soundManager.playHit();
@@ -574,6 +679,7 @@ export class GameEngine {
 
           this.scene.remove(p.mesh);
           this.projectiles.splice(i, 1);
+          this.cameraShake = Math.max(this.cameraShake, .35);
 
           if (this.playerStats.health <= 0) {
             this.callbacks.onGameOver(false, this.playerStats.score);
@@ -593,7 +699,18 @@ export class GameEngine {
     for (let i = this.enemies.length - 1; i >= 0; i--) {
       const en = this.enemies[i];
       en.z += en.speed * delta;
+      en.laneSwitchTimer -= delta;
+      if (en.type === 'scout' && en.laneSwitchTimer <= 0 && en.z < 28) {
+        const choices = [0, 1, 2].filter((lane) => lane !== en.lane);
+        en.lane = choices[Math.floor(Math.random() * choices.length)];
+        en.baseX = this.lanePositions[en.lane];
+        en.laneSwitchTimer = .85 + Math.random() * .8;
+      }
+      en.phase += delta * (en.type === 'raider' ? 7 : 3);
+      en.mesh.position.x = en.baseX + (en.type === 'scout' ? Math.sin(en.phase * 2.2) * 1.7 : 0);
+      en.mesh.position.y = en.type === 'raider' ? Math.abs(Math.sin(en.phase)) * 2.5 : (en.type === 'scout' ? Math.sin(en.phase) * .45 : 0);
       en.mesh.position.z = en.z;
+      if (en.type === 'golem') en.mesh.rotation.y = Math.sin(en.phase) * .08;
 
       en.shootTimer += delta;
       if (en.shootTimer > 1.8 && en.z < 25) {
@@ -618,6 +735,16 @@ export class GameEngine {
       }
     }
 
+    for (let i = this.energyOrbs.length - 1; i >= 0; i--) {
+      const orb = this.energyOrbs[i];
+      orb.phase += delta * 3; orb.mesh.rotation.y += delta * 2; orb.mesh.position.y = 1.5 + Math.sin(orb.phase) * .35;
+      orb.z += 7 * delta; orb.mesh.position.z = orb.z;
+      if (orb.lane === this.currentLaneIndex && Math.abs(orb.z - this.playerGroup.position.z) < 3.5) {
+        this.specialCharge = Math.min(100, this.specialCharge + 25);
+        this.scene.remove(orb.mesh); this.energyOrbs.splice(i, 1); soundManager.playPowerup();
+      } else if (orb.z > 58) { this.scene.remove(orb.mesh); this.energyOrbs.splice(i, 1); }
+    }
+
     for (let i = this.particles.length - 1; i >= 0; i--) {
       const pt = this.particles[i];
       pt.life += delta;
@@ -626,7 +753,8 @@ export class GameEngine {
         this.particles.splice(i, 1);
       } else {
         pt.mesh.position.addScaledVector(pt.velocity, delta);
-        (pt.mesh.material as THREE.MeshBasicMaterial).opacity = 1 - pt.life / pt.maxLife;
+        const material = (pt.mesh as any).material;
+        if (material && 'opacity' in material) material.opacity = 1 - pt.life / pt.maxLife;
       }
     }
 
@@ -637,63 +765,45 @@ export class GameEngine {
     const lane = Math.floor(Math.random() * 3);
     const x = this.lanePositions[lane];
     const z = -110;
-
     const group = new THREE.Group();
-    const typeRand = Math.random();
-    let maxHealth = 70;
-    let speed = 17;
-    const armor = new THREE.MeshStandardMaterial({ color: 0x30242a, metalness: .88, roughness: .28 });
-    const redArmor = new THREE.MeshStandardMaterial({ color: 0x761d24, metalness: .82, roughness: .3, emissive: 0x300407, emissiveIntensity: .65 });
-    const eyeMat = new THREE.MeshBasicMaterial({ color: 0xff1c32 });
-    const core = new THREE.MeshStandardMaterial({ color: 0x9d2028, emissive: 0xff1028, emissiveIntensity: 1.8, metalness: .5 });
-
-    if (typeRand > 0.6) {
-      maxHealth = 160; speed = 12;
-      const torso = new THREE.Mesh(new THREE.BoxGeometry(2.5, 2.7, 1.8), armor);
-      torso.position.y = 2.05; group.add(torso);
-      const chest = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.15, .35), redArmor);
-      chest.position.set(0, 2.15, -1); group.add(chest);
-      const head = new THREE.Mesh(new THREE.BoxGeometry(1.35, 1.05, 1.1), armor);
-      head.position.set(0, 3.75, -.1); group.add(head);
+    const roll = Math.random();
+    const type: 'scout' | 'golem' | 'raider' = roll < .42 ? 'scout' : roll < .72 ? 'golem' : 'raider';
+    const armor = new THREE.MeshStandardMaterial({ color: type === 'golem' ? 0x3d4655 : 0x252c3b, metalness: .88, roughness: .28 });
+    const red = new THREE.MeshStandardMaterial({ color: 0x8b1e2b, metalness: .82, roughness: .3, emissive: 0x5b0715, emissiveIntensity: .9 });
+    const eye = new THREE.MeshBasicMaterial({ color: 0xff253e });
+    let maxHealth = 65;
+    let speed = 18;
+    if (type === 'scout') {
+      maxHealth = 48; speed = 25;
+      const core = new THREE.Mesh(new THREE.OctahedronGeometry(1.35, 1), red); core.position.y = 1.8; group.add(core);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(1.75, .16, 6, 16), armor); ring.rotation.x = Math.PI / 2; ring.position.y = 1.8; group.add(ring);
       for (const side of [-1, 1]) {
-        const shoulder = new THREE.Mesh(new THREE.BoxGeometry(1.05, .8, 1.25), redArmor);
-        shoulder.position.set(side * 1.65, 2.95, -.05); group.add(shoulder);
-        const arm = new THREE.Mesh(new THREE.CylinderGeometry(.38, .48, 1.8, 8), armor);
-        arm.rotation.z = side * -.18; arm.position.set(side * 1.85, 1.85, -.1); group.add(arm);
-        const leg = new THREE.Mesh(new THREE.BoxGeometry(.72, 1.35, .8), armor);
-        leg.position.set(side * .65, .7, .1); group.add(leg);
-        const eye = new THREE.Mesh(new THREE.SphereGeometry(.19, 8, 8), eyeMat);
-        eye.position.set(side * .34, 3.82, -.72); group.add(eye);
+        const wing = new THREE.Mesh(new THREE.BoxGeometry(1.7, .2, .55), armor); wing.position.set(side * 1.7, 1.8, .1); group.add(wing);
       }
-      const coreLight = new THREE.PointLight(0xff152d, 2, 7); coreLight.position.set(0, 2.2, -1.35); group.add(coreLight);
+      const sensor = new THREE.Mesh(new THREE.SphereGeometry(.24, 10, 8), eye); sensor.position.set(0, 1.85, -1.2); group.add(sensor);
+    } else if (type === 'golem') {
+      maxHealth = 210; speed = 9;
+      const body = new THREE.Mesh(new THREE.BoxGeometry(3.6, 4.2, 2.6), armor); body.position.y = 2.4; group.add(body);
+      const chest = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.5, .35), red); chest.position.set(0, 2.5, -1.4); group.add(chest);
+      const shield = new THREE.Mesh(new THREE.BoxGeometry(4.5, 3.8, .5), armor); shield.position.set(0, 2.5, -2); group.add(shield);
+      const crest = new THREE.Mesh(new THREE.ConeGeometry(1.2, 1.8, 5), red); crest.position.set(0, 5.3, 0); group.add(crest);
+      for (const side of [-1, 1]) {
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(1.15, 2.5, 1.4), armor); arm.position.set(side * 2.2, 2.1, -.1); group.add(arm);
+        const eyeGlow = new THREE.Mesh(new THREE.SphereGeometry(.16, 8, 6), eye); eyeGlow.position.set(side * .48, 3.65, -1.35); group.add(eyeGlow);
+      }
     } else {
-      maxHealth = 50; speed = 22;
-      const body = new THREE.Mesh(new THREE.OctahedronGeometry(1.45, 1), redArmor);
-      body.position.y = 1.55; body.scale.set(1.2, .8, 1); group.add(body);
-      const eye = new THREE.Mesh(new THREE.SphereGeometry(.28, 10, 8), eyeMat);
-      eye.position.set(0, 1.65, -1.25); group.add(eye);
+      maxHealth = 92; speed = 16;
+      const torso = new THREE.Mesh(new THREE.IcosahedronGeometry(1.5, 1), armor); torso.position.y = 2.2; group.add(torso);
+      const head = new THREE.Mesh(new THREE.SphereGeometry(.7, 10, 8), red); head.position.set(0, 3.7, -.25); group.add(head);
       for (const side of [-1, 1]) {
-        const wing = new THREE.Mesh(new THREE.BoxGeometry(1.8, .22, .65), armor);
-        wing.position.set(side * 1.55, 1.55, .1); group.add(wing);
-        const pod = new THREE.Mesh(new THREE.CylinderGeometry(.32, .48, .8, 8), redArmor);
-        pod.rotation.z = Math.PI / 2; pod.position.set(side * 2.25, 1.45, .1); group.add(pod);
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(.7, 1.8, .8), armor); leg.position.set(side * .65, .9, .1); group.add(leg);
+        const arm = new THREE.Mesh(new THREE.CylinderGeometry(.35, .5, 1.8, 7), red); arm.rotation.z = side * -.4; arm.position.set(side * 1.5, 2.1, -.2); group.add(arm);
       }
-      const eyeLight = new THREE.PointLight(0xff1028, 1.8, 6); eyeLight.position.set(0, 1.7, -1.5); group.add(eyeLight);
+      const eyeGlow = new THREE.Mesh(new THREE.SphereGeometry(.22, 8, 6), eye); eyeGlow.position.set(0, 3.75, -.88); group.add(eyeGlow);
     }
-
-    group.position.set(x, 0, z);
-    this.scene.add(group);
-
-    this.enemies.push({
-      mesh: group,
-      lane,
-      z,
-      speed,
-      health: maxHealth,
-      maxHealth,
-      type: typeRand > 0.6 ? 'mech' : 'drone',
-      shootTimer: Math.random(),
-    });
+    const glow = new THREE.PointLight(0xff253e, type === 'golem' ? 2.5 : 1.5, 9); glow.position.set(0, 2.2, -1.5); group.add(glow);
+    group.position.set(x, 0, z); this.scene.add(group);
+    this.enemies.push({ mesh: group, lane, z, speed, health: maxHealth, maxHealth, type, shootTimer: Math.random() * 1.2, laneSwitchTimer: .6 + Math.random(), phase: Math.random() * 6, baseX: x });
   }
 
   private shootEnemyProjectile(lane: number, z: number) {
@@ -711,6 +821,23 @@ export class GameEngine {
       isPlayer: false,
       damage: 25,
     });
+  }
+
+  private spawnDamageNumber(pos: THREE.Vector3, amount: number) {
+    const canvas = document.createElement('canvas'); canvas.width = 128; canvas.height = 64;
+    const ctx = canvas.getContext('2d')!;
+    ctx.font = 'bold 34px Arial'; ctx.textAlign = 'center'; ctx.fillStyle = '#fff4b0';
+    ctx.shadowColor = '#ff8a00'; ctx.shadowBlur = 12; ctx.fillText(String(amount), 64, 42);
+    const texture = new THREE.CanvasTexture(canvas);
+    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, transparent: true, depthWrite: false }));
+    sprite.position.copy(pos).add(new THREE.Vector3(0, 4, 0)); sprite.scale.set(5, 2.5, 1); this.scene.add(sprite);
+    this.particles.push({ mesh: sprite as unknown as THREE.Mesh, velocity: new THREE.Vector3(0, 2.8, 0), life: 0, maxLife: .9 });
+  }
+
+  private spawnEnergyOrb(lane: number, z: number) {
+    const orb = new THREE.Mesh(new THREE.IcosahedronGeometry(.65, 1), new THREE.MeshStandardMaterial({ color: 0xffd34e, emissive: 0xffa500, emissiveIntensity: 2.5, metalness: .4 }));
+    orb.position.set(this.lanePositions[lane], 1.5, z); this.scene.add(orb);
+    this.energyOrbs.push({ mesh: orb, lane, z, phase: Math.random() * 6 });
   }
 
   private createExplosion(pos: THREE.Vector3, color: number, count: number) {
