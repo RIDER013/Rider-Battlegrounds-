@@ -10,6 +10,8 @@ public sealed class RiderCityInteriorEnvironment : MonoBehaviour
     [SerializeField] private float roomWidth = 24f;
     [SerializeField] private float roomDepth = 18f;
     [SerializeField] private float roomHeight = 6f;
+    [SerializeField] private float galleryWidth = 20f;
+    [SerializeField] private float galleryDepth = 16f;
 
     private readonly List<Material> ownedMaterials = new List<Material>();
     private Material floorMaterial;
@@ -52,6 +54,7 @@ public sealed class RiderCityInteriorEnvironment : MonoBehaviour
         root.AddComponent<WorldDistanceVisibility>().Configure(260f, 35f);
 
         BuildRoomShell(root.transform);
+        BuildExplorationGallery(root.transform);
         BuildInteriorLighting(root.transform);
         BuildReceptionArea(root.transform);
         BuildSeatingArea(root.transform);
@@ -70,9 +73,7 @@ public sealed class RiderCityInteriorEnvironment : MonoBehaviour
         SolidPart(parent, "Interior_Ceiling", new Vector3(0f, roomHeight, 0f),
             new Vector3(roomWidth, 0.35f, roomDepth), wallMaterial);
 
-        // Rear wall and side walls; the front is split to leave a wide open entrance.
-        SolidPart(parent, "Interior_Rear_Wall", new Vector3(0f, roomHeight * 0.5f, halfD),
-            new Vector3(roomWidth, roomHeight, wallThickness), wallMaterial);
+        // Side walls and a split rear wall leave a central doorway into the gallery.
         SolidPart(parent, "Interior_Left_Wall", new Vector3(-halfW, roomHeight * 0.5f, 0f),
             new Vector3(wallThickness, roomHeight, roomDepth), wallMaterial);
         SolidPart(parent, "Interior_Right_Wall", new Vector3(halfW, roomHeight * 0.5f, 0f),
@@ -82,6 +83,10 @@ public sealed class RiderCityInteriorEnvironment : MonoBehaviour
         SolidPart(parent, "Entrance_Left_Wing", new Vector3(-(5.5f + wingWidth) * 0.5f, roomHeight * 0.5f, -halfD),
             new Vector3(wingWidth, roomHeight, wallThickness), wallMaterial);
         SolidPart(parent, "Entrance_Right_Wing", new Vector3((5.5f + wingWidth) * 0.5f, roomHeight * 0.5f, -halfD),
+            new Vector3(wingWidth, roomHeight, wallThickness), wallMaterial);
+        SolidPart(parent, "Gallery_Door_Left_Wing", new Vector3(-(5.5f + wingWidth) * 0.5f, roomHeight * 0.5f, halfD),
+            new Vector3(wingWidth, roomHeight, wallThickness), wallMaterial);
+        SolidPart(parent, "Gallery_Door_Right_Wing", new Vector3((5.5f + wingWidth) * 0.5f, roomHeight * 0.5f, halfD),
             new Vector3(wingWidth, roomHeight, wallThickness), wallMaterial);
 
         // Glass bands and low-profile structural trim around the lobby.
@@ -93,6 +98,72 @@ public sealed class RiderCityInteriorEnvironment : MonoBehaviour
             new Vector3(roomWidth - 3f, 0.10f, 0.16f), glowMaterial);
         VisualPart(parent, "Entrance_Header", new Vector3(0f, roomHeight - 0.35f, -halfD),
             new Vector3(6.5f, 0.35f, 0.55f), trimMaterial);
+    }
+
+    private void BuildExplorationGallery(Transform parent)
+    {
+        float halfW = galleryWidth * 0.5f;
+        float halfD = galleryDepth * 0.5f;
+        float startZ = roomDepth * 0.5f + halfD;
+
+        GameObject gallery = new GameObject("Connected_Research_Exploration_Gallery");
+        gallery.transform.SetParent(parent, false);
+        gallery.transform.localPosition = new Vector3(0f, 0f, startZ);
+
+        SolidPart(gallery.transform, "Gallery_Floor", Vector3.zero,
+            new Vector3(galleryWidth, 0.35f, galleryDepth), floorMaterial);
+        SolidPart(gallery.transform, "Gallery_Ceiling", new Vector3(0f, roomHeight, 0f),
+            new Vector3(galleryWidth, 0.35f, galleryDepth), wallMaterial);
+        SolidPart(gallery.transform, "Gallery_Left_Wall", new Vector3(-halfW, roomHeight * 0.5f, 0f),
+            new Vector3(0.45f, roomHeight, galleryDepth), wallMaterial);
+        SolidPart(gallery.transform, "Gallery_Right_Wall", new Vector3(halfW, roomHeight * 0.5f, 0f),
+            new Vector3(0.45f, roomHeight, galleryDepth), wallMaterial);
+        SolidPart(gallery.transform, "Gallery_Rear_Wall", new Vector3(0f, roomHeight * 0.5f, halfD),
+            new Vector3(galleryWidth, roomHeight, 0.45f), wallMaterial);
+
+        VisualPart(gallery.transform, "Gallery_Ceiling_Light", new Vector3(0f, roomHeight - 0.25f, 0f),
+            new Vector3(galleryWidth - 3f, 0.10f, 0.18f), glowMaterial);
+        VisualPart(gallery.transform, "Gallery_Floor_Centre_Guide", new Vector3(0f, 0.20f, 0f),
+            new Vector3(0.12f, 0.04f, galleryDepth - 2f), glowMaterial);
+        VisualPart(gallery.transform, "Central_Exhibit_Plinth", new Vector3(0f, 0.55f, 1.2f),
+            new Vector3(4.8f, 0.8f, 4.8f), furnitureMaterial);
+        VisualPart(gallery.transform, "Central_Exhibit_Hologram", new Vector3(0f, 2.25f, 1.2f),
+            new Vector3(2.1f, 2.5f, 0.22f), glassMaterial);
+        VisualPart(gallery.transform, "Central_Exhibit_Ring", new Vector3(0f, 1.05f, 1.2f),
+            new Vector3(5.4f, 0.08f, 5.4f), glowMaterial);
+
+        for (int side = -1; side <= 1; side += 2)
+        {
+            float x = side * (halfW - 2.2f);
+            VisualPart(gallery.transform, "Research_Display_Bay", new Vector3(x, 1.75f, -1.2f),
+                new Vector3(0.18f, 2.8f, 6.2f), glassMaterial);
+            VisualPart(gallery.transform, "Research_Display_Frame", new Vector3(x - side * 0.12f, 3.25f, -1.2f),
+                new Vector3(0.12f, 0.10f, 6.6f), glowMaterial);
+            VisualPart(gallery.transform, "Gallery_Information_Console", new Vector3(x - side * 2.0f, 0.7f, 5.0f),
+                new Vector3(2.2f, 1.4f, 1.1f), furnitureMaterial);
+            VisualPart(gallery.transform, "Gallery_Console_Screen", new Vector3(x - side * 2.0f, 1.55f, 4.42f),
+                new Vector3(1.8f, 0.65f, 0.06f), glassMaterial);
+        }
+
+        for (int i = -1; i <= 1; i++)
+        {
+            VisualPart(gallery.transform, "Gallery_Structural_Beam", new Vector3(i * 6.2f, roomHeight * 0.5f, -5.8f),
+                new Vector3(0.32f, roomHeight - 0.8f, 0.32f), trimMaterial);
+            VisualPart(gallery.transform, "Gallery_Beam_Light", new Vector3(i * 6.2f, roomHeight - 0.8f, -5.8f),
+                new Vector3(0.08f, 0.12f, 0.45f), glowMaterial);
+        }
+
+        GameObject labelObject = new GameObject("Research_Gallery_Label");
+        labelObject.transform.SetParent(gallery.transform, false);
+        labelObject.transform.localPosition = new Vector3(0f, 4.9f, halfD - 0.35f);
+        TextMesh label = labelObject.AddComponent<TextMesh>();
+        label.text = "RESEARCH GALLERY";
+        label.anchor = TextAnchor.MiddleCenter;
+        label.alignment = TextAlignment.Center;
+        label.characterSize = 0.22f;
+        label.fontSize = 48;
+        label.color = new Color(0.45f, 0.92f, 1f);
+        labelObject.GetComponent<MeshRenderer>().sharedMaterial = glowMaterial;
     }
 
     private void BuildInteriorLighting(Transform parent)
