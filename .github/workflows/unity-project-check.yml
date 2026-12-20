@@ -31,6 +31,8 @@ jobs:
               "Assets/Scripts/Combat/RiderSkillController.cs",
               "Assets/Scripts/Combat/ArenaBotAI.cs",
               "Assets/Scripts/Combat/EnergyPickup.cs",
+              "Assets/Scripts/UI/MobileGameHUD.cs",
+              "Assets/Scripts/World/MatchDirector.cs",
               "Assets/Scripts/World/WorldBootstrap.cs",
               "Assets/Scripts/World/SafeZoneController.cs",
               "Assets/Scripts/Input/TouchInputBridge.cs",
