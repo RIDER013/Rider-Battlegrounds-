@@ -1,110 +1,288 @@
+using System.Collections.Generic;
 using UnityEngine;
 
+[DisallowMultipleComponent]
 public sealed class WorldBootstrap : MonoBehaviour
 {
-    [Header("Terrain blockout")]
-    [SerializeField, Min(100f)] private float worldSize = 600f;
-    [SerializeField, Range(24, 160)] private int resolution = 96;
-    [SerializeField] private float heightScale = 24f;
-    [SerializeField] private float noiseScale = 0.012f;
+    [Header("World scale")]
+    [SerializeField, Min(300f)] private float worldSize = 900f;
+    [SerializeField, Range(64, 180)] private int resolution = 128;
+    [SerializeField] private float heightScale = 34f;
+    [SerializeField] private float noiseScale = 0.008f;
     [SerializeField] private int seed = 613;
 
-    [Header("Temporary materials")]
-    [SerializeField] private Color terrainTint = new Color(0.16f, 0.20f, 0.22f);
-    [SerializeField] private Color landmarkTint = new Color(0.12f, 0.18f, 0.24f);
+    [Header("World palette")]
+    [SerializeField] private Color lowland = new Color(0.12f, 0.19f, 0.18f);
+    [SerializeField] private Color highland = new Color(0.27f, 0.31f, 0.34f);
+    [SerializeField] private Color rockColor = new Color(0.16f, 0.19f, 0.23f);
+    [SerializeField] private Color cityColor = new Color(0.10f, 0.15f, 0.21f);
+
+    private readonly List<Material> generatedMaterials = new List<Material>();
 
     private void Start()
     {
         BuildTerrain();
-        BuildLandmarkBlockout();
+        BuildRiver();
+        BuildRoadNetwork();
+        BuildCliffRing();
+        BuildForest();
+        BuildFuturisticCity();
+        BuildAncientRuins();
+        BuildResearchOutpost();
+    }
+
+    private float HeightAt(float x, float z)
+    {
+        float broad = Mathf.PerlinNoise((x + 1200f) * noiseScale, (z - 700f) * noiseScale);
+        float detail = Mathf.PerlinNoise((x - 340f) * noiseScale * 3.4f, (z + 900f) * noiseScale * 3.4f);
+        float ridge = 1f - Mathf.Abs(2f * Mathf.PerlinNoise((x + 80f) * noiseScale * 0.48f, (z - 220f) * noiseScale * 0.48f) - 1f);
+        return (broad * 0.70f + detail * 0.12f + ridge * 0.18f) * heightScale;
     }
 
     private void BuildTerrain()
     {
-        GameObject terrain = new GameObject("World_Terrain_Blockout");
+        GameObject terrain = new GameObject("World_Terrain");
         terrain.transform.SetParent(transform, false);
+        Mesh mesh = new Mesh { name = "RIDER_900m_Procedural_Terrain" };
+        mesh.indexFormat = resolution > 128 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16;
 
-        Mesh mesh = new Mesh { name = "Procedural_Open_World_Terrain" };
         int side = resolution + 1;
         Vector3[] vertices = new Vector3[side * side];
         Vector2[] uv = new Vector2[vertices.Length];
+        Color[] colors = new Color[vertices.Length];
         int[] triangles = new int[resolution * resolution * 6];
-
-        Random.InitState(seed);
-        float offsetX = Random.Range(-10000f, 10000f);
-        float offsetZ = Random.Range(-10000f, 10000f);
 
         for (int z = 0; z < side; z++)
         {
             for (int x = 0; x < side; x++)
             {
                 int index = z * side + x;
-                float nx = (float)x / resolution;
-                float nz = (float)z / resolution;
-                float broad = Mathf.PerlinNoise((x * worldSize / resolution + offsetX) * noiseScale,
-                                                (z * worldSize / resolution + offsetZ) * noiseScale);
-                float detail = Mathf.PerlinNoise((x * worldSize / resolution + offsetX) * noiseScale * 3f,
-                                                 (z * worldSize / resolution + offsetZ) * noiseScale * 3f);
-                float height = (broad * 0.78f + detail * 0.22f) * heightScale;
-                vertices[index] = new Vector3((nx - 0.5f) * worldSize, height, (nz - 0.5f) * worldSize);
-                uv[index] = new Vector2(nx * 8f, nz * 8f);
+                float wx = ((float)x / resolution - 0.5f) * worldSize;
+                float wz = ((float)z / resolution - 0.5f) * worldSize;
+                float h = HeightAt(wx, wz);
+                vertices[index] = new Vector3(wx, h, wz);
+                uv[index] = new Vector2((float)x / resolution * 12f, (float)z / resolution * 12f);
+                float blend = Mathf.InverseLerp(5f, heightScale * 0.88f, h);
+                colors[index] = Color.Lerp(lowland, highland, blend);
             }
         }
 
-        int triangleIndex = 0;
+        int ti = 0;
         for (int z = 0; z < resolution; z++)
         {
             for (int x = 0; x < resolution; x++)
             {
                 int a = z * side + x;
                 int b = a + side;
-                triangles[triangleIndex++] = a;
-                triangles[triangleIndex++] = b;
-                triangles[triangleIndex++] = a + 1;
-                triangles[triangleIndex++] = a + 1;
-                triangles[triangleIndex++] = b;
-                triangles[triangleIndex++] = b + 1;
+                triangles[ti++] = a; triangles[ti++] = b; triangles[ti++] = a + 1;
+                triangles[ti++] = a + 1; triangles[ti++] = b; triangles[ti++] = b + 1;
             }
         }
 
         mesh.vertices = vertices;
         mesh.uv = uv;
+        mesh.colors = colors;
         mesh.triangles = triangles;
         mesh.RecalculateNormals();
-
         MeshFilter filter = terrain.AddComponent<MeshFilter>();
         filter.sharedMesh = mesh;
         MeshRenderer renderer = terrain.AddComponent<MeshRenderer>();
-        renderer.sharedMaterial = CreateMaterial(terrainTint);
+        renderer.sharedMaterial = CreateMaterial(Color.white, 0f);
         terrain.AddComponent<MeshCollider>().sharedMesh = mesh;
     }
 
-    private void BuildLandmarkBlockout()
+    private void BuildRiver()
     {
-        CreateLandmark("Ancient_Ruin_Blockout", new Vector3(-95f, 15f, 80f),
-            new Vector3(34f, 30f, 18f), landmarkTint);
-        CreateLandmark("Research_Tower_Blockout", new Vector3(115f, 28f, -70f),
-            new Vector3(22f, 56f, 22f), new Color(0.18f, 0.28f, 0.34f));
-        CreateLandmark("Mountain_Outpost_Blockout", new Vector3(20f, 20f, 170f),
-            new Vector3(48f, 40f, 34f), new Color(0.20f, 0.22f, 0.25f));
+        List<Vector3> points = new List<Vector3>();
+        for (int i = 0; i <= 40; i++)
+        {
+            float z = -worldSize * 0.46f + i * worldSize * 0.92f / 40f;
+            float x = Mathf.Sin(i * 0.34f) * 42f + Mathf.Sin(i * 0.11f) * 24f;
+            points.Add(new Vector3(x, HeightAt(x, z) + 0.55f, z));
+        }
+        CreateRibbon("Azure_River", points, 15f, new Color(0.025f, 0.31f, 0.48f), true);
     }
 
-    private void CreateLandmark(string objectName, Vector3 position, Vector3 scale, Color tint)
+    private void BuildRoadNetwork()
     {
-        GameObject landmark = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        landmark.name = objectName;
-        landmark.transform.SetParent(transform, false);
-        landmark.transform.localPosition = position;
-        landmark.transform.localScale = scale;
-        landmark.GetComponent<MeshRenderer>().sharedMaterial = CreateMaterial(tint);
+        List<Vector3> mainRoad = new List<Vector3>();
+        for (int i = 0; i <= 24; i++)
+        {
+            float z = -worldSize * 0.44f + i * worldSize * 0.88f / 24f;
+            float x = -115f + Mathf.Sin(i * 0.22f) * 18f;
+            mainRoad.Add(new Vector3(x, HeightAt(x, z) + 0.22f, z));
+        }
+        CreateRibbon("Main_Exploration_Road", mainRoad, 10f, new Color(0.075f, 0.09f, 0.12f), false);
     }
 
-    private static Material CreateMaterial(Color color)
+    private void BuildCliffRing()
+    {
+        for (int i = 0; i < 52; i++)
+        {
+            float angle = i * Mathf.PI * 2f / 52f;
+            float radius = worldSize * 0.47f + Mathf.Sin(i * 1.7f) * 18f;
+            Vector3 p = new Vector3(Mathf.Cos(angle) * radius, 0f, Mathf.Sin(angle) * radius);
+            p.y = HeightAt(p.x, p.z) + 12f;
+            GameObject cliff = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            cliff.name = "Perimeter_Rock_Cliff";
+            cliff.transform.SetParent(transform, false);
+            cliff.transform.position = p;
+            cliff.transform.rotation = Quaternion.Euler(i * 13f, i * 29f, i * 7f);
+            float size = Random.Range(24f, 48f);
+            cliff.transform.localScale = new Vector3(size, size * Random.Range(1.1f, 2.2f), size * 0.72f);
+            cliff.GetComponent<MeshRenderer>().sharedMaterial = CreateMaterial(rockColor * Random.Range(0.75f, 1.15f), 0f);
+            Destroy(cliff.GetComponent<SphereCollider>());
+        }
+    }
+
+    private void BuildForest()
+    {
+        Random.InitState(seed);
+        for (int i = 0; i < 190; i++)
+        {
+            float x = Random.Range(-worldSize * 0.42f, worldSize * 0.42f);
+            float z = Random.Range(-worldSize * 0.42f, worldSize * 0.42f);
+            if (Mathf.Abs(x + 115f) < 45f || Mathf.Abs(x) < 22f) continue;
+            Vector3 p = new Vector3(x, HeightAt(x, z), z);
+            float scale = Random.Range(0.75f, 1.6f);
+            GameObject trunk = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            trunk.name = "Forest_Tree_Trunk";
+            trunk.transform.SetParent(transform, false);
+            trunk.transform.position = p + Vector3.up * (2.2f * scale);
+            trunk.transform.localScale = new Vector3(0.42f, 2.2f, 0.42f) * scale;
+            trunk.GetComponent<MeshRenderer>().sharedMaterial = CreateMaterial(new Color(0.19f, 0.13f, 0.10f), 0f);
+            Destroy(trunk.GetComponent<Collider>());
+
+            GameObject crown = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            crown.name = "Pine_Canopy";
+            crown.transform.SetParent(transform, false);
+            crown.transform.position = p + Vector3.up * (5.4f * scale);
+            crown.transform.localScale = new Vector3(3.5f, 5.2f, 3.5f) * scale;
+            crown.GetComponent<MeshRenderer>().sharedMaterial = CreateMaterial(new Color(0.055f, 0.20f, 0.16f), 0f);
+            Destroy(crown.GetComponent<Collider>());
+        }
+    }
+
+    private void BuildFuturisticCity()
+    {
+        Vector3[] sites =
+        {
+            new Vector3(185f, 0f, -190f), new Vector3(245f, 0f, -120f),
+            new Vector3(165f, 0f, -65f), new Vector3(270f, 0f, -5f),
+            new Vector3(190f, 0f, 70f), new Vector3(305f, 0f, 115f),
+            new Vector3(125f, 0f, 145f), new Vector3(245f, 0f, 205f)
+        };
+
+        for (int i = 0; i < sites.Length; i++)
+        {
+            Vector3 p = sites[i];
+            p.y = HeightAt(p.x, p.z);
+            float h = 28f + (i % 4) * 15f;
+            float w = 16f + (i % 3) * 5f;
+            GameObject tower = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            tower.name = "Neo_City_Tower_" + (i + 1);
+            tower.transform.SetParent(transform, false);
+            tower.transform.position = p + Vector3.up * h * 0.5f;
+            tower.transform.localScale = new Vector3(w, h, w);
+            tower.GetComponent<MeshRenderer>().sharedMaterial = CreateMaterial(cityColor, 0f);
+
+            GameObject crown = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            crown.name = "Tower_Roof_Emitter";
+            crown.transform.SetParent(tower.transform, false);
+            crown.transform.localPosition = new Vector3(0f, 0.53f, 0f);
+            crown.transform.localScale = new Vector3(0.7f, 0.12f, 0.7f);
+            crown.GetComponent<MeshRenderer>().sharedMaterial = CreateMaterial(new Color(0.12f, 0.68f, 0.95f), 2.2f);
+            Destroy(tower.GetComponent<Collider>());
+        }
+    }
+
+    private void BuildAncientRuins()
+    {
+        Vector3 p = new Vector3(-170f, HeightAt(-170f, 90f), 90f);
+        Material stone = CreateMaterial(new Color(0.23f, 0.25f, 0.28f), 0f);
+        for (int i = 0; i < 3; i++)
+        {
+            GameObject pillar = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            pillar.name = "Ancient_Ruin_Pillar";
+            pillar.transform.SetParent(transform, false);
+            pillar.transform.position = p + new Vector3(i * 15f, 7f, 0f);
+            pillar.transform.localScale = new Vector3(3.2f, 14f, 3.5f);
+            pillar.GetComponent<MeshRenderer>().sharedMaterial = stone;
+        }
+        GameObject lintel = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        lintel.name = "Ancient_Ruin_Arch_Lintel";
+        lintel.transform.SetParent(transform, false);
+        lintel.transform.position = p + new Vector3(15f, 14.8f, 0f);
+        lintel.transform.localScale = new Vector3(33f, 3.2f, 4f);
+        lintel.GetComponent<MeshRenderer>().sharedMaterial = stone;
+    }
+
+    private void BuildResearchOutpost()
+    {
+        Vector3 p = new Vector3(-255f, HeightAt(-255f, -175f), -175f);
+        GameObject lab = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        lab.name = "Abandoned_Research_Lab";
+        lab.transform.SetParent(transform, false);
+        lab.transform.position = p + new Vector3(0f, 8f, 0f);
+        lab.transform.localScale = new Vector3(42f, 16f, 30f);
+        lab.GetComponent<MeshRenderer>().sharedMaterial = CreateMaterial(new Color(0.11f, 0.18f, 0.23f), 0f);
+        GameObject beacon = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        beacon.name = "Research_Beacon";
+        beacon.transform.SetParent(lab.transform, false);
+        beacon.transform.localPosition = new Vector3(0f, 1.15f, 0f);
+        beacon.transform.localScale = new Vector3(0.7f, 1.4f, 0.7f);
+        beacon.GetComponent<MeshRenderer>().sharedMaterial = CreateMaterial(new Color(0.05f, 0.65f, 0.95f), 2.8f);
+        Destroy(lab.GetComponent<Collider>());
+    }
+
+    private void CreateRibbon(string objectName, List<Vector3> points, float width, Color tint, bool transparent)
+    {
+        List<Vector3> vertices = new List<Vector3>();
+        List<int> triangles = new List<int>();
+        for (int i = 0; i < points.Count; i++)
+        {
+            Vector3 tangent = i == points.Count - 1 ? points[i] - points[i - 1] : points[i + 1] - points[i];
+            Vector3 side = Vector3.Cross(tangent.normalized, Vector3.up).normalized * width * 0.5f;
+            vertices.Add(points[i] - side);
+            vertices.Add(points[i] + side);
+            if (i < points.Count - 1)
+            {
+                int a = i * 2;
+                triangles.Add(a); triangles.Add(a + 2); triangles.Add(a + 1);
+                triangles.Add(a + 1); triangles.Add(a + 2); triangles.Add(a + 3);
+            }
+        }
+        Mesh mesh = new Mesh { name = objectName + "_Mesh" };
+        mesh.SetVertices(vertices);
+        mesh.SetTriangles(triangles, 0);
+        mesh.RecalculateNormals();
+        GameObject ribbon = new GameObject(objectName);
+        ribbon.transform.SetParent(transform, false);
+        ribbon.AddComponent<MeshFilter>().sharedMesh = mesh;
+        MeshRenderer renderer = ribbon.AddComponent<MeshRenderer>();
+        renderer.sharedMaterial = CreateMaterial(tint, transparent ? 1.0f : 0f);
+        renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+    }
+
+    private Material CreateMaterial(Color color, float emission)
     {
         Shader shader = Shader.Find("Universal Render Pipeline/Lit");
         if (shader == null) shader = Shader.Find("Standard");
         Material material = new Material(shader);
         material.color = color;
+        if (emission > 0f)
+        {
+            material.EnableKeyword("_EMISSION");
+            material.SetColor("_EmissionColor", color * emission);
+        }
+        material.enableInstancing = true;
+        generatedMaterials.Add(material);
         return material;
+    }
+
+    private void OnDestroy()
+    {
+        foreach (Material material in generatedMaterials)
+            if (material != null) Destroy(material);
     }
 }
