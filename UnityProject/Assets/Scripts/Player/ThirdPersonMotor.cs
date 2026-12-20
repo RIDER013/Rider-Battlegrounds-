@@ -35,7 +35,7 @@ public sealed class ThirdPersonMotor : MonoBehaviour
         keyboard = new Vector2(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical"));
 #endif
         Vector2 input = Vector2.ClampMagnitude(keyboard + mobileMove, 1f);
-        AnimationMoveAmount = input.magnitude;
+        // Match the generated 1D locomotion blend tree: idle=0, walk=0.45, run=1.0.\n        AnimationMoveAmount = input.magnitude * (sprintHeld ? 1f : 0.45f);
 
         Vector3 forward = cameraTransform != null ? cameraTransform.forward : Vector3.forward;
         Vector3 right = cameraTransform != null ? cameraTransform.right : Vector3.right;
