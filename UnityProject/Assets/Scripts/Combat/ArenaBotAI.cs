@@ -15,6 +15,7 @@ public sealed class ArenaBotAI : MonoBehaviour
     private CharacterController controller;
     private float disabledUntil;
     private float attackCooldown;
+    private float verticalSpeed;
 
     private void Awake()
     {
@@ -30,28 +31,37 @@ public sealed class ArenaBotAI : MonoBehaviour
 
     private void Update()
     {
-        if (IsEliminated || target == null || Time.time < disabledUntil) return;
-        Vector3 offset = target.position - transform.position;
-        offset.y = 0f;
-        if (offset.magnitude > awarenessRange) return;
+        if (IsEliminated) return;
+        if (controller.isGrounded && verticalSpeed < 0f) verticalSpeed = -2f;
+        verticalSpeed += Physics.gravity.y * Time.deltaTime;
 
-        if (offset.sqrMagnitude > 3.5f * 3.5f)
+        Vector3 movement = Vector3.up * verticalSpeed;
+        if (target != null && Time.time >= disabledUntil)
         {
-            Vector3 direction = offset.normalized;
-            transform.rotation = Quaternion.Slerp(transform.rotation,
-                Quaternion.LookRotation(direction), 5f * Time.deltaTime);
-            controller.Move((direction * moveSpeed + Vector3.down * 2f) * Time.deltaTime);
-        }
-        else
-        {
-            attackCooldown -= Time.deltaTime;
-            if (attackCooldown <= 0f)
+            Vector3 offset = target.position - transform.position;
+            offset.y = 0f;
+            if (offset.magnitude <= awarenessRange)
             {
-                PlayerVitals vitals = target.GetComponent<PlayerVitals>();
-                if (vitals != null) vitals.ApplyDamage(contactDamage);
-                attackCooldown = 1.4f;
+                if (offset.sqrMagnitude > 3.5f * 3.5f)
+                {
+                    Vector3 direction = offset.normalized;
+                    transform.rotation = Quaternion.Slerp(transform.rotation,
+                        Quaternion.LookRotation(direction), 5f * Time.deltaTime);
+                    movement += direction * moveSpeed;
+                }
+                else
+                {
+                    attackCooldown -= Time.deltaTime;
+                    if (attackCooldown <= 0f)
+                    {
+                        PlayerVitals vitals = target.GetComponent<PlayerVitals>();
+                        if (vitals != null) vitals.ApplyDamage(contactDamage);
+                        attackCooldown = 1.4f;
+                    }
+                }
             }
         }
+        controller.Move(movement * Time.deltaTime);
     }
 
     public void DisableFor(float seconds)
