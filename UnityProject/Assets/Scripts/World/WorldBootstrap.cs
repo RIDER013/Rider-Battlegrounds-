@@ -192,7 +192,6 @@ public sealed class WorldBootstrap : MonoBehaviour
             crown.transform.localPosition = new Vector3(0f, 0.53f, 0f);
             crown.transform.localScale = new Vector3(0.7f, 0.12f, 0.7f);
             crown.GetComponent<MeshRenderer>().sharedMaterial = CreateMaterial(new Color(0.12f, 0.68f, 0.95f), 2.2f);
-            Destroy(tower.GetComponent<Collider>());
         }
     }
 
@@ -232,7 +231,6 @@ public sealed class WorldBootstrap : MonoBehaviour
         beacon.transform.localPosition = new Vector3(0f, 1.15f, 0f);
         beacon.transform.localScale = new Vector3(0.7f, 1.4f, 0.7f);
         beacon.GetComponent<MeshRenderer>().sharedMaterial = CreateMaterial(new Color(0.05f, 0.65f, 0.95f), 2.8f);
-        Destroy(lab.GetComponent<Collider>());
     }
 
     private void CreateRibbon(string objectName, List<Vector3> points, float width, Color tint, bool transparent)
@@ -266,8 +264,7 @@ public sealed class WorldBootstrap : MonoBehaviour
 
     private Material CreateMaterial(Color color, float emission)
     {
-        Shader shader = Shader.Find("Universal Render Pipeline/Lit");
-        if (shader == null) shader = Shader.Find("Standard");
+        Shader shader = Shader.Find("Standard");
         Material material = new Material(shader);
         material.color = color;
         if (emission > 0f)
