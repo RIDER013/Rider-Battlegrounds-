@@ -5,14 +5,22 @@ public sealed class ArenaBotAI : MonoBehaviour
 {
     [SerializeField] private float moveSpeed = 2.7f;
     [SerializeField] private float awarenessRange = 48f;
-    [SerializeField] private float disableDuration = 4f;
     [SerializeField] private float contactDamage = 8f;
+    [SerializeField, Min(1f)] private float maxIntegrity = 70f;
+
+    public float Integrity { get; private set; }
+    public bool IsEliminated { get; private set; }
+
     private Transform target;
     private CharacterController controller;
     private float disabledUntil;
     private float attackCooldown;
 
-    private void Awake() => controller = GetComponent<CharacterController>();
+    private void Awake()
+    {
+        controller = GetComponent<CharacterController>();
+        Integrity = maxIntegrity;
+    }
 
     private void Start()
     {
@@ -22,7 +30,7 @@ public sealed class ArenaBotAI : MonoBehaviour
 
     private void Update()
     {
-        if (target == null || Time.time < disabledUntil) return;
+        if (IsEliminated || target == null || Time.time < disabledUntil) return;
         Vector3 offset = target.position - transform.position;
         offset.y = 0f;
         if (offset.magnitude > awarenessRange) return;
@@ -46,5 +54,23 @@ public sealed class ArenaBotAI : MonoBehaviour
         }
     }
 
-    public void DisableFor(float seconds) => disabledUntil = Mathf.Max(disabledUntil, Time.time + seconds);
+    public void DisableFor(float seconds)
+    {
+        if (!IsEliminated) disabledUntil = Mathf.Max(disabledUntil, Time.time + seconds);
+    }
+
+    public void ApplyEnergyImpact(float amount)
+    {
+        if (IsEliminated || amount <= 0f) return;
+        Integrity = Mathf.Max(0f, Integrity - amount);
+        if (Integrity <= 0f)
+        {
+            IsEliminated = true;
+            gameObject.SetActive(false);
+        }
+        else
+        {
+            DisableFor(1.2f);
+        }
+    }
 }
