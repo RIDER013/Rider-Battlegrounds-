@@ -77,8 +77,6 @@ public static class RiderSceneSetup
         light.shadowNormalBias = 0.35f;
         sun.transform.rotation = Quaternion.Euler(38f, -32f, 0f);
 
-        // A procedural sky and gradient ambient light establish a coherent
-        // outdoor lighting baseline without requiring external skybox assets.
         Shader skyShader = Shader.Find("Skybox/Procedural");
         if (skyShader != null)
         {
@@ -100,8 +98,8 @@ public static class RiderSceneSetup
         RenderSettings.fogMode = FogMode.ExponentialSquared;
         RenderSettings.fogDensity = 0.00048f;
 
-        // Attach the runtime day/night controller after the initial sky and fog are configured.
         sun.AddComponent<RiderDayNightCycle>();
+        world.AddComponent<RiderDynamicWeather>();
 
         GameObject postFx = new GameObject("RIDER_Global_Post_Processing");
         Volume volume = postFx.AddComponent<Volume>();
