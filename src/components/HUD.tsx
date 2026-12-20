@@ -1,172 +1,57 @@
-import React, { useState } from 'react';
-import { Shield, Zap, ShoppingBag, Pause, Target, Flame, Compass } from 'lucide-react';
+import React from 'react';
+import { Shield, Zap, ShoppingBag, Pause, Target, Compass, ChevronLeft, ChevronRight, Star } from 'lucide-react';
 import { PlayerStats } from '../types';
 
 interface HUDProps {
-  stats: PlayerStats;
-  palaceHealth: number;
-  palaceMaxHealth: number;
-  onSwitchLane: (direction: number) => void;
-  onSetLane: (lane: number) => void;
-  onShoot: () => void;
-  onTriggerAbility: (type: 'laser' | 'shield' | 'emp') => void;
-  onOpenShop: () => void;
-  onPause: () => void;
+  stats: PlayerStats; palaceHealth: number; palaceMaxHealth: number;
+  onSwitchLane: (direction: number) => void; onSetLane: (lane: number) => void;
+  onShoot: () => void; onTriggerAbility: (type: 'laser' | 'shield' | 'emp') => void;
+  onOpenShop: () => void; onPause: () => void;
 }
 
-export const HUD: React.FC<HUDProps> = ({
-  stats,
-  palaceHealth,
-  palaceMaxHealth,
-  onSwitchLane,
-  onSetLane,
-  onShoot,
-  onTriggerAbility,
-  onOpenShop,
-  onPause,
-}) => {
-  const [controlsCollapsed, setControlsCollapsed] = useState(false);
-  const palacePercent = Math.max(0, Math.min(100, (palaceHealth / palaceMaxHealth) * 100));
-  const healthPercent = Math.max(0, Math.min(100, (stats.health / stats.maxHealth) * 100));
-  const shieldPercent = Math.max(0, Math.min(100, (stats.shield / stats.maxShield) * 100));
-
-  const laneNames = ['LEFT', 'FRONT', 'RIGHT'];
-
-  return (
-    <div className="absolute inset-0 pointer-events-none z-10 flex flex-col justify-between p-3 md:p-5 select-none">
-      {/* Top Header: Wave/Enemy Counter (Left) & Dark Gold Palace HP Bar (Center) & Armory/Pause (Right) */}
-      <div className="grid grid-cols-3 items-center w-full max-w-5xl mx-auto pointer-events-auto">
-        {/* Top-Left: Wave & Stats */}
-        <div className="flex items-center gap-3 bg-slate-900/90 backdrop-blur-md border border-slate-800 rounded-xl px-3 py-2 shadow-xl text-xs font-mono text-slate-200">
-          <div>
-            <span className="text-[9px] text-slate-400 block uppercase">Wave</span>
-            <span className="font-bold text-amber-400 text-sm">{stats.wave}</span>
-          </div>
-          <div className="border-r border-slate-800 h-6"></div>
-          <div>
-            <span className="text-[9px] text-slate-400 block uppercase">Score</span>
-            <span className="font-bold text-cyan-400 text-sm">{stats.score}</span>
-          </div>
-        </div>
-
-        {/* Top-Center: DARK GOLD PALACE Boss HP Bar */}
-        <div className="flex flex-col items-center px-2">
-          <div className="w-full bg-slate-900/95 backdrop-blur-md border border-amber-500/40 rounded-xl p-2.5 shadow-2xl flex flex-col gap-1">
-            <div className="flex justify-between items-center text-[11px] font-semibold">
-              <span className="text-amber-400 tracking-wider uppercase font-mono flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
-                DARK GOLD PALACE
-              </span>
-              <span className="text-amber-300 font-mono text-[10px]">
-                {Math.ceil(palaceHealth)} / {palaceMaxHealth} ({Math.round(palacePercent)}%)
-              </span>
-            </div>
-            <div className="w-full bg-slate-950 rounded-full h-2.5 overflow-hidden border border-amber-500/30 p-0.5 shadow-inner">
-              <div
-                className="bg-gradient-to-r from-amber-700 via-amber-500 to-amber-300 h-full rounded-full transition-all duration-300 shadow-lg shadow-amber-500/50"
-                style={{ width: `${palacePercent}%` }}
-              ></div>
-            </div>
-          </div>
-        </div>
-
-        {/* Top-Right: Armory & Pause */}
-        <div className="flex items-center justify-end gap-2">
-          <button
-            onClick={onOpenShop}
-            className="flex items-center gap-1 bg-amber-500/20 hover:bg-amber-500/30 text-amber-400 border border-amber-500/30 px-3 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer shadow-lg"
-          >
-            <ShoppingBag className="w-4 h-4" />
-            <span className="hidden sm:inline">Armory</span>
-          </button>
-          <button
-            onClick={onPause}
-            className="flex items-center justify-center w-9 h-9 bg-slate-900/90 hover:bg-slate-800 text-slate-300 rounded-xl border border-slate-700 transition-colors cursor-pointer shadow-lg"
-            title="Pause"
-          >
-            <Pause className="w-4 h-4" />
-          </button>
-        </div>
+export const HUD: React.FC<HUDProps> = ({ stats, palaceHealth, palaceMaxHealth, onSetLane, onShoot, onTriggerAbility, onOpenShop, onPause }) => {
+  const palacePercent = Math.max(0, Math.min(100, palaceHealth / palaceMaxHealth * 100));
+  const hpPercent = Math.max(0, Math.min(100, stats.health / stats.maxHealth * 100));
+  const shieldPercent = Math.max(0, Math.min(100, stats.shield / stats.maxShield * 100));
+  const lanes = [{name:'LEFT',color:'text-sky-300',active:'border-sky-300 bg-sky-400/20'},{name:'FRONT',color:'text-amber-300',active:'border-amber-300 bg-amber-400/20'},{name:'RIGHT',color:'text-rose-300',active:'border-rose-300 bg-rose-400/20'}];
+  return <div className="absolute inset-0 z-10 pointer-events-none select-none p-2.5 sm:p-4 flex flex-col justify-between">
+    <div className="grid grid-cols-[1fr_2fr_1fr] items-start gap-2 max-w-6xl w-full mx-auto">
+      <div className="pointer-events-auto rounded-lg border border-white/10 bg-slate-950/65 backdrop-blur-md px-2.5 py-2 text-[10px] text-slate-200 shadow-xl">
+        <div className="font-black tracking-widest text-amber-300">WAVE {stats.wave} / 10</div>
+        <div className="mt-1 text-slate-300">ENEMIES REMAINING <b className="text-white">{Math.max(0, 14 + (stats.wave - 1) * 5)}</b></div>
       </div>
-
-      {/* Bottom Layout: Tactical Mini-Map (Left) & Compact Mobile Controls (Center/Right) */}
-      <div className="flex items-end justify-between w-full pointer-events-auto gap-4">
-        {/* Bottom-Left: Mini-Map */}
-        <div className="bg-slate-900/90 backdrop-blur-md border border-slate-800 rounded-xl p-2.5 shadow-2xl flex flex-col items-center w-32">
-          <div className="flex items-center gap-1 text-[9px] font-semibold text-slate-400 mb-1.5 uppercase tracking-wider">
-            <Compass className="w-3 h-3 text-amber-400" />
-            <span>Radar</span>
-          </div>
-          <div className="relative w-24 h-20 bg-slate-950 rounded-lg border border-slate-800 flex justify-between px-2.5 py-1.5 overflow-hidden">
-            <div className={`w-1 h-full rounded ${stats.lane === 0 ? 'bg-cyan-400 shadow' : 'bg-slate-800'}`}></div>
-            <div className={`w-1 h-full rounded ${stats.lane === 1 ? 'bg-amber-400 shadow' : 'bg-slate-800'}`}></div>
-            <div className={`w-1 h-full rounded ${stats.lane === 2 ? 'bg-red-400 shadow' : 'bg-slate-800'}`}></div>
-
-            <div
-              className="absolute w-2.5 h-2.5 bg-cyan-400 rounded-full shadow transition-all duration-200"
-              style={{
-                bottom: '8px',
-                left: stats.lane === 0 ? '18px' : stats.lane === 1 ? '48px' : '78px',
-                transform: 'translateX(-50%)',
-              }}
-            ></div>
-            <div className="absolute top-1.5 left-1/2 -translate-x-1/2 w-3.5 h-1.5 bg-amber-500 rounded-xs"></div>
-          </div>
-          <span className="text-[9px] text-amber-400 mt-1 font-mono font-bold">
-            {laneNames[stats.lane]}
-          </span>
+      <div className="rounded-lg border border-amber-400/35 bg-[#100d09]/75 backdrop-blur-md px-3 py-2 shadow-[0_8px_35px_rgba(0,0,0,.45)]">
+        <div className="flex justify-between gap-2 text-[9px] sm:text-[11px] font-black tracking-[.16em] text-amber-200"><span>✦ DARK GOLD PALACE ✦</span><span>{Math.round(palacePercent)}% · {Math.ceil(palaceHealth).toLocaleString()} / {palaceMaxHealth.toLocaleString()}</span></div>
+        <div className="mt-2 h-2 overflow-hidden rounded-full border border-amber-200/20 bg-black/70"><div className="h-full bg-gradient-to-r from-amber-800 via-amber-400 to-yellow-200 shadow-[0_0_12px_#eab308]" style={{width:`${palacePercent}%`}} /></div>
+      </div>
+      <div className="pointer-events-auto flex justify-end gap-1.5">
+        <button onClick={onOpenShop} aria-label="Armory" className="rounded-lg border border-amber-300/25 bg-slate-950/65 p-2 text-amber-300 backdrop-blur"><ShoppingBag size={16}/></button>
+        <button onClick={onPause} aria-label="Pause" className="rounded-lg border border-white/10 bg-slate-950/65 p-2 text-slate-200 backdrop-blur"><Pause size={16}/></button>
+      </div>
+    </div>
+    <div className="flex items-end justify-between gap-2 w-full max-w-6xl mx-auto">
+      <div className="pointer-events-auto w-[112px] sm:w-36 rounded-xl border border-sky-300/25 bg-slate-950/65 p-2 backdrop-blur-md shadow-xl">
+        <div className="mb-1 flex items-center gap-1 text-[9px] font-bold tracking-widest text-sky-200"><Compass size={12}/> TACTICAL MAP</div>
+        <div className="relative h-16 rounded-md border border-sky-200/10 bg-sky-950/45 flex justify-around px-3 py-1">
+          <span className="h-full w-1 rounded bg-sky-400/80"/><span className="h-full w-1 rounded bg-amber-400/80"/><span className="h-full w-1 rounded bg-rose-400/80"/>
+          <span className="absolute bottom-1 text-white text-xs drop-shadow" style={{left:stats.lane===0?'15%':stats.lane===1?'48%':'81%'}}>▲</span>
         </div>
-
-        {/* Bottom Center/Right: Compact Mobile Controls (< LEFT | FRONT | RIGHT >, ATTACK, SPECIAL, DODGE) */}
-        <div className="flex-1 max-w-xl flex flex-col items-end">
-          <div className="w-full bg-slate-900/90 backdrop-blur-md border border-slate-800 rounded-2xl p-3 shadow-2xl flex flex-wrap items-center justify-between gap-3">
-            {/* Lane Switching Buttons: < LEFT | FRONT | RIGHT > */}
-            <div className="flex items-center gap-1">
-              <span className="text-[10px] text-slate-400 mr-1 hidden sm:inline">LANE:</span>
-              {[0, 1, 2].map((laneIndex) => (
-                <button
-                  key={laneIndex}
-                  onClick={() => onSetLane(laneIndex)}
-                  className={`px-3 py-2 text-xs font-bold rounded-xl border transition-all cursor-pointer font-mono ${
-                    stats.lane === laneIndex
-                      ? 'bg-amber-500 text-slate-950 border-amber-400 shadow-md shadow-amber-500/30'
-                      : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'
-                  }`}
-                >
-                  {laneNames[laneIndex]}
-                </button>
-              ))}
-            </div>
-
-            {/* Action Buttons: SPECIAL, DODGE, ATTACK */}
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => onTriggerAbility('laser')}
-                className="flex items-center gap-1 bg-amber-500/20 hover:bg-amber-500/30 text-amber-400 border border-amber-500/30 px-2.5 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer"
-                title="Special Ability"
-              >
-                <Zap className="w-3.5 h-3.5" />
-                <span>SPECIAL</span>
-              </button>
-              <button
-                onClick={() => onTriggerAbility('shield')}
-                className="flex items-center gap-1 bg-blue-500/20 hover:bg-blue-500/30 text-blue-400 border border-blue-500/30 px-2.5 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer"
-                title="Dodge / Shield Surge"
-              >
-                <Shield className="w-3.5 h-3.5" />
-                <span>DODGE</span>
-              </button>
-              <button
-                onClick={onShoot}
-                className="bg-gradient-to-r from-cyan-600 to-cyan-500 hover:from-cyan-500 hover:to-cyan-400 text-slate-950 font-bold px-4 py-2 rounded-xl shadow-lg shadow-cyan-500/20 transition-all text-xs flex items-center gap-1 cursor-pointer whitespace-nowrap"
-              >
-                <Target className="w-3.5 h-3.5" />
-                <span>ATTACK</span>
-              </button>
-            </div>
-          </div>
+        <div className="mt-1 flex justify-between text-[7px] font-bold"><span className="text-sky-300">BLUE</span><span className="text-amber-300">GOLD</span><span className="text-rose-300">RED</span></div>
+        <div className="mt-2 flex items-center gap-1"><Shield size={12} className="text-emerald-300"/><div className="h-1.5 flex-1 rounded bg-black/70"><div className="h-full rounded bg-emerald-400" style={{width:`${hpPercent}%`}}/></div></div>
+        <div className="mt-1 h-1 rounded bg-black/70"><div className="h-full rounded bg-sky-400" style={{width:`${shieldPercent}%`}}/></div>
+      </div>
+      <div className="pointer-events-auto flex flex-col items-center gap-2">
+        <div className="flex items-center gap-1 rounded-xl border border-amber-200/15 bg-slate-950/65 p-1.5 backdrop-blur-md">
+          <button onClick={()=>onSetLane(0)} className={`rounded-lg border px-2.5 py-2 text-[9px] font-black ${stats.lane===0?lanes[0].active+' '+lanes[0].color:'border-transparent text-slate-300'}`}><ChevronLeft size={13} className="inline"/> LEFT</button>
+          <button onClick={()=>onSetLane(1)} className={`rounded-lg border px-3 py-2 text-[9px] font-black ${stats.lane===1?lanes[1].active+' '+lanes[1].color:'border-transparent text-slate-300'}`}>[ FRONT ]</button>
+          <button onClick={()=>onSetLane(2)} className={`rounded-lg border px-2.5 py-2 text-[9px] font-black ${stats.lane===2?lanes[2].active+' '+lanes[2].color:'border-transparent text-slate-300'}`}>RIGHT <ChevronRight size={13} className="inline"/></button>
+        </div>
+        <div className="flex gap-2">
+          <button onClick={onShoot} className="flex h-11 w-11 flex-col items-center justify-center rounded-full border border-amber-300/50 bg-amber-500/20 text-amber-200 shadow-[0_0_18px_rgba(245,158,11,.2)]"><Target size={16}/><span className="text-[6px] font-black">ATTACK</span></button>
+          <button onClick={()=>onTriggerAbility('laser')} className="flex h-11 w-11 flex-col items-center justify-center rounded-full border border-orange-300/50 bg-orange-500/20 text-orange-200"><Star size={16}/><span className="text-[6px] font-black">SPECIAL</span></button>
+          <button onClick={()=>onTriggerAbility('shield')} className="flex h-11 w-11 flex-col items-center justify-center rounded-full border border-sky-300/50 bg-sky-500/20 text-sky-200"><Zap size={16}/><span className="text-[6px] font-black">DODGE</span></button>
         </div>
       </div>
     </div>
-  );
+  </div>;
 };
