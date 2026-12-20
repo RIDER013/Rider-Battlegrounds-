@@ -28,6 +28,7 @@ public static class RiderSceneSetup
         player.AddComponent<TouchInputBridge>();
         player.AddComponent<PlayerVitals>();
         player.AddComponent<RiderSkillController>();
+        AttachHumanVisual(player, true);
 
         GameObject cameraObject = new GameObject("Main Camera");
         cameraObject.tag = "MainCamera";
@@ -129,6 +130,33 @@ public static class RiderSceneSetup
             "RIDER Open World Scene",
             "The procedural world scene was generated. The player is still a temporary capsule; final licensed character art and animations are a later milestone.",
             "OK");
+    }
+
+    private static void AttachHumanVisual(GameObject characterRoot, bool drivePlayerAnimation)
+    {
+        const string visualPath = "Assets/Characters/Player/RIDER_HumanVisual.prefab";
+        GameObject visualPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(visualPath);
+        if (visualPrefab == null)
+        {
+            Debug.LogWarning("RIDER human visual prefab is not available yet. The prototype capsule remains visible. " +
+                "Import a licensed humanoid FBX into Assets/Characters/Player/Source and run " +
+                "RIDER/Characters/Build Human Visual Prefab.");
+            return;
+        }
+
+        Renderer placeholderRenderer = characterRoot.GetComponentInChildren<Renderer>();
+        if (placeholderRenderer != null) placeholderRenderer.enabled = false;
+
+        GameObject visual = PrefabUtility.InstantiatePrefab(visualPrefab) as GameObject;
+        if (visual == null) visual = Object.Instantiate(visualPrefab);
+        visual.name = "Human_Character_Visual";
+        visual.transform.SetParent(characterRoot.transform, false);
+        visual.transform.localPosition = Vector3.zero;
+        visual.transform.localRotation = Quaternion.identity;
+        visual.transform.localScale = Vector3.one;
+
+        if (drivePlayerAnimation && characterRoot.GetComponent<RiderHumanAnimator>() == null)
+            characterRoot.AddComponent<RiderHumanAnimator>();
     }
 
     private static void SpawnPrototypeBots()
