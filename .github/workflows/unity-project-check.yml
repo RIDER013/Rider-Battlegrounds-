@@ -26,6 +26,8 @@ jobs:
           required = [
               "Assets/Editor/RiderSceneSetup.cs",
               "Assets/Scripts/Player/ThirdPersonMotor.cs",
+              "Assets/Scripts/Player/RiderHumanAnimator.cs",
+              "Assets/Editor/RiderHumanModelImporter.cs",
               "Assets/Scripts/Player/ThirdPersonCameraFollow.cs",
               "Assets/Scripts/Player/PlayerVitals.cs",
               "Assets/Scripts/Combat/RiderSkillController.cs",
@@ -40,5 +42,6 @@ jobs:
           missing = [p for p in required if not (root / p).is_file()]
           if missing:
               raise SystemExit("Missing Unity files: " + ", ".join(missing))
-          print("Unity project structure and package manifest are valid.")
+          assert (root / "ART_PIPELINE_HUMAN_CHARACTERS.md").is_file()
+          print("Unity project structure, humanoid import pipeline, and package manifest are valid.")
           PY
